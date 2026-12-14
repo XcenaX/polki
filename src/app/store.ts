@@ -1,0 +1,78 @@
+import { create } from 'zustand';
+import { emptyLibrary, type Library } from '../lib/model';
+import { saveLibrary } from '../lib/storage';
+
+// view: 'all' | 'pinned' | 'dusty' | 'trash' | id раздела
+export type DialogState =
+  | { kind: 'book'; bookId?: string; sectionId?: string }
+  | { kind: 'section'; sectionId?: string }
+  | { kind: 'link'; bookId: string; linkId: string }
+  | { kind: 'import' }
+  | { kind: 'confirm'; title: string; text: string; confirm: string; danger?: boolean; action: () => void };
+
+export interface Toast {
+  id: number;
+  text: string;
+  undo: boolean;
+}
+
+export interface Store {
+  lib: Library;
+  undo: Library | null;
+  toast: Toast | null;
+  view: string;
+  query: string;
+  deskOpen: boolean;
+  target: string;
+  flash: string;
+  dialog: DialogState | null;
+  palette: boolean;
+  theme: 'light' | 'dark';
+  closeAdded: boolean;
+  update: (mutate: (lib: Library) => void, message?: string) => void;
+  replace: (lib: Library) => void;
+  undoLast: () => void;
+  notify: (text: string, undo?: boolean) => void;
+  set: (patch: Partial<Store>) => void;
+}
+
+export const useStore = create<Store>()((set, get) => ({
+  lib: emptyLibrary(),
+  undo: null,
+  toast: null,
+  view: 'all',
+  query: '',
+  deskOpen: false,
+  target: '',
+  flash: '',
+  dialog: null,
+  palette: false,
+  theme: 'dark',
+  closeAdded: false,
+
+  // Любое изменение библиотеки идёт здесь: копия, правка, сохранение. С сообщением можно отменить.
+  update(mutate, message) {
+    const before = get().lib;
+    const next = structuredClone(before);
+    mutate(next);
+    set(message ? { lib: next, undo: before, toast: { id: Date.now(), text: message, undo: true } } : { lib: next });
+    void saveLibrary(next);
+  },
+  replace(lib) {
+    set({ lib, undo: null, toast: null });
+  },
+  undoLast() {
+    const undo = get().undo;
+    if (!undo) return;
+    set({ lib: undo, undo: null, toast: null });
+    void saveLibrary(undo);
+  },
+  notify(text, undo = false) {
+    set({ toast: { id: Date.now(), text, undo } });
+  },
+  set(patch) {
+    set(patch);
+  },
+}));
+
+export const S = () => useStore.getState();

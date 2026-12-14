@@ -1,0 +1,7 @@
+node_modules/
+dist/
+tests/run-*/
+tests/*.png
+# личная копия вкладок для своей сборки: в репозиторий не попадает
+public/seed.json
+*.zip

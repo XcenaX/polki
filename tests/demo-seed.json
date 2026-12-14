@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "sections": [
+    { "id": "inbox", "name": "Неразобранное", "icon": "📥", "color": "#8f96a3" },
+    { "id": "work", "name": "Работа", "icon": "💼", "color": "#5b8def" },
+    { "id": "study", "name": "Учёба", "icon": "🎓", "color": "#9b72e8" },
+    { "id": "trips", "name": "Путешествия", "icon": "✈️", "color": "#2fb0bd" },
+    { "id": "fun", "name": "Досуг", "icon": "🎮", "color": "#e0a030" }
+  ],
+  "groups": [
+    { "id": "demo-inbox", "sectionId": "inbox", "name": "", "note": "", "color": "#3b4049", "created": 1765400000000, "links": [
+      { "id": "i1", "url": "https://news.ycombinator.com/", "title": "Hacker News", "note": "" },
+      { "id": "i2", "url": "https://github.com/trending", "title": "Trending repositories on GitHub today", "note": "" },
+      { "id": "i3", "url": "https://www.producthunt.com/", "title": "Product Hunt – The best new products in tech", "note": "" }
+    ] },
+    { "id": "demo-sprint", "sectionId": "work", "name": "Спринт 42", "note": "Ревью до четверга", "pinned": true, "color": "#1f4275", "created": 1765300000000, "links": [
+      { "id": "w1", "url": "https://github.com/pulls", "title": "Pull requests · Review requested", "note": "" },
+      { "id": "w2", "url": "https://linear.app/", "title": "Доска задач — Sprint 42", "note": "" },
+      { "id": "w3", "url": "https://www.figma.com/", "title": "Макеты: новый онбординг", "note": "жду правки от дизайна" },
+      { "id": "w4", "url": "https://docs.google.com/document/", "title": "Спецификация API v3", "note": "" }
+    ] },
+    { "id": "demo-report", "sectionId": "work", "name": "Отчёт за квартал", "note": "", "color": "#1f5c46", "created": 1764000000000, "links": [
+      { "id": "w5", "url": "https://docs.google.com/spreadsheets/", "title": "Выручка по месяцам", "note": "" },
+      { "id": "w6", "url": "https://analytics.google.com/", "title": "Google Analytics — обзор", "note": "" },
+      { "id": "w7", "url": "https://metrika.yandex.ru/", "title": "Метрика: источники трафика", "note": "" }
+    ] },
+    { "id": "demo-old", "sectionId": "work", "name": "Конференция 2025", "note": "", "color": "#7b2732", "created": 1730000000000, "touched": 1730000000000, "links": [
+      { "id": "w8", "url": "https://www.youtube.com/", "title": "Запись доклада про архитектуру", "note": "" },
+      { "id": "w9", "url": "https://speakerdeck.com/", "title": "Слайды докладов", "note": "" }
+    ] },
+    { "id": "demo-react", "sectionId": "study", "name": "Курс по React", "note": "", "color": "#33306e", "created": 1765000000000, "links": [
+      { "id": "s1", "url": "https://react.dev/learn", "title": "Quick Start – React", "note": "" },
+      { "id": "s2", "url": "https://react.dev/reference/react/hooks", "title": "Built-in React Hooks", "note": "" },
+      { "id": "s3", "url": "https://docs.dndkit.com/", "title": "dnd kit — Documentation", "note": "" },
+      { "id": "s4", "url": "https://vite.dev/guide/", "title": "Getting Started | Vite", "note": "" },
+      { "id": "s5", "url": "https://www.typescriptlang.org/docs/", "title": "TypeScript Documentation", "note": "" },
+      { "id": "s6", "url": "https://developer.chrome.com/docs/extensions", "title": "Chrome Extensions", "note": "" }
+    ] },
+    { "id": "demo-english", "sectionId": "study", "name": "Английский", "note": "", "color": "#946316", "created": 1764800000000, "links": [
+      { "id": "s7", "url": "https://dictionary.cambridge.org/", "title": "Cambridge Dictionary", "note": "" },
+      { "id": "s8", "url": "https://www.bbc.co.uk/learningenglish", "title": "BBC Learning English", "note": "" }
+    ] },
+    { "id": "demo-georgia", "sectionId": "trips", "name": "Отпуск в Грузии", "note": "Билеты брать до конца месяца", "pinned": true, "color": "#97432a", "created": 1765200000000, "links": [
+      { "id": "t1", "url": "https://www.booking.com/", "title": "Отели в Тбилиси", "note": "" },
+      { "id": "t2", "url": "https://www.google.com/maps", "title": "Маршрут: Тбилиси — Казбеги", "note": "" },
+      { "id": "t3", "url": "https://en.wikipedia.org/wiki/Georgia_(country)", "title": "Georgia — Wikipedia", "note": "" }
+    ] },
+    { "id": "demo-later", "sectionId": "fun", "name": "Посмотреть позже", "note": "", "color": "#5c2b60", "created": 1765100000000, "links": [
+      { "id": "f1", "url": "https://www.youtube.com/watch?v=1", "title": "Как устроены книжные полки", "note": "" },
+      { "id": "f2", "url": "https://www.imdb.com/", "title": "Список фильмов на выходные", "note": "" }
+    ] },
+    { "id": "demo-food", "sectionId": "fun", "name": "Рецепты", "note": "", "color": "#565f2a", "created": 1764900000000, "links": [
+      { "id": "f3", "url": "https://www.seriouseats.com/", "title": "Хачапури по-аджарски", "note": "" },
+      { "id": "f4", "url": "https://www.bbcgoodfood.com/", "title": "Лёгкие ужины за 30 минут", "note": "" }
+    ] }
+  ],
+  "trash": []
+}

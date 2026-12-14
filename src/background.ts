@@ -1,0 +1,49 @@
+// Сохранение из всплывающего окна идёт здесь: само окно может закрыться раньше, чем закроются вкладки.
+import { INBOX, isSavable, makeBook, makeLink } from './lib/model';
+import { loadLibrary, saveLibrary } from './lib/storage';
+
+interface StashMessage {
+  type: 'stash';
+  windowId: number;
+  sectionId: string;
+  bookId?: string;
+  onlyActive: boolean;
+  close: boolean;
+}
+
+async function stash(message: StashMessage) {
+  const all = await chrome.tabs.query({ windowId: message.windowId });
+  const picked = all.filter((t) => isSavable(t.url) && !t.pinned && (!message.onlyActive || t.active));
+  if (!picked.length) return { saved: 0, added: 0 };
+
+  const lib = await loadLibrary();
+  const links = picked.map((t) => makeLink(t.url!, t.title || t.url));
+  const book = message.bookId ? lib.groups.find((g) => g.id === message.bookId) : undefined;
+  let added = links.length;
+  if (book) {
+    const have = new Set(book.links.map((l) => l.url));
+    const fresh = links.filter((l) => !have.has(l.url));
+    book.links.push(...fresh);
+    book.touched = Date.now();
+    added = fresh.length;
+  } else {
+    const sectionId = lib.sections.some((s) => s.id === message.sectionId) ? message.sectionId : INBOX;
+    lib.groups.unshift(makeBook(sectionId, links));
+  }
+  await saveLibrary(lib);
+
+  if (message.close) {
+    // Чтобы окно не закрылось целиком, оставляем в нём библиотеку.
+    if (picked.length === all.length) {
+      await chrome.tabs.create({ windowId: message.windowId, url: chrome.runtime.getURL('app.html') });
+    }
+    await chrome.tabs.remove(picked.map((t) => t.id!));
+  }
+  return { saved: picked.length, added };
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  if (message?.type !== 'stash') return false;
+  stash(message as StashMessage).then(reply, (error: unknown) => reply({ error: String((error as Error)?.message ?? error) }));
+  return true;
+});

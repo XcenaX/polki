@@ -1,0 +1,87 @@
+/* Два зала: ночной (тёплая лампа, орех) и дневной (светлый дуб, бумага). */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --room: #17110d;
+  --lamp: rgba(255, 176, 92, 0.15);
+  --text: #f3e9d8;
+  --text-soft: #d6c7ae;
+  --muted: #a8957d;
+  --line: rgba(243, 233, 216, 0.12);
+  --line-strong: rgba(243, 233, 216, 0.24);
+  --hover: rgba(243, 233, 216, 0.08);
+  --field: #221a14;
+
+  --wood-light: #7d5435;
+  --wood: #5c3b24;
+  --wood-dark: #3c2618;
+  --wood-deep: #22160e;
+  --case-back: #1f1610;
+  --plank-top: #a06d43;
+  --plank: #6b4429;
+  --plank-edge: #3b2516;
+  --plank-shadow: rgba(0, 0, 0, 0.55);
+
+  --paper: #2c241d;
+  --paper-line: rgba(238, 227, 207, 0.11);
+  --ink: #f0e5d1;
+  --ink-soft: #cfbfa5;
+  --ink-muted: #9f8d76;
+  --link-hover: #f0d590;
+
+  --brass-light: #f0d590;
+  --brass: #c9a24c;
+  --brass-dark: #8a6a26;
+  --brass-ink: #2b1d0a;
+
+  --leather: #1f3b2e;
+  --leather-2: #15281f;
+  --dialog: #2a221b;
+  --danger: #f07a68;
+  --ok: #8fd18a;
+  --shadow: rgba(0, 0, 0, 0.55);
+
+  --serif: 'Lora Variable', Georgia, 'Times New Roman', serif;
+  --sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --room: #efe5d3;
+  --lamp: rgba(255, 255, 255, 0.7);
+  --text: #2b2118;
+  --text-soft: #4f4132;
+  --muted: #7f6c58;
+  --line: rgba(43, 33, 24, 0.12);
+  --line-strong: rgba(43, 33, 24, 0.25);
+  --hover: rgba(43, 33, 24, 0.06);
+  --field: #fffdf7;
+
+  --wood-light: #c69a6a;
+  --wood: #a97a4c;
+  --wood-dark: #7c5634;
+  --wood-deep: #5e4027;
+  --case-back: #e5d6bc;
+  --plank-top: #d6ab7a;
+  --plank: #ac7e4f;
+  --plank-edge: #7d5631;
+  --plank-shadow: rgba(80, 50, 20, 0.28);
+
+  --paper: #fffaf0;
+  --paper-line: rgba(60, 40, 20, 0.12);
+  --ink: #2a2017;
+  --ink-soft: #4b3d2e;
+  --ink-muted: #8a7964;
+  --link-hover: #8a5a12;
+
+  --brass-light: #f0d38a;
+  --brass: #b8913c;
+  --brass-dark: #7e5f1f;
+
+  --leather: #2f5944;
+  --leather-2: #24473a;
+  --dialog: #fffaf0;
+  --danger: #c4453a;
+  --ok: #2f8a4b;
+  --shadow: rgba(70, 45, 20, 0.25);
+}

@@ -1,0 +1,39 @@
+* { box-sizing: border-box; }
+body.popup-body {
+  margin: 0; width: 320px; color: var(--text); font: 14px/1.45 var(--sans);
+  background: radial-gradient(400px 200px at 50% -60px, var(--lamp), transparent 70%), var(--room);
+}
+button, input, select { font: inherit; color: inherit; }
+.popup { display: grid; gap: 12px; padding: 16px; }
+.popup-head {
+  display: flex; align-items: center; gap: 11px; margin: -16px -16px 2px; padding: 14px 16px; color: #f6ecd9;
+  background: repeating-linear-gradient(91deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-dark), var(--wood-deep));
+  border-bottom: 3px solid var(--brass);
+}
+.popup-head img { width: 34px; height: 34px; border-radius: 8px; }
+.popup-head strong { display: block; font: 700 19px/1.1 var(--serif); }
+.popup-head small { color: rgba(246, 236, 217, .65); font-size: 12px; }
+.field { display: grid; gap: 5px; }
+.field > span { font-size: 12px; font-weight: 650; color: var(--muted); }
+.field select { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--field); }
+.btn {
+  display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 14px; border-radius: 11px;
+  border: 1px solid var(--line-strong); background: var(--hover); font-weight: 650; cursor: pointer;
+}
+.btn:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.btn.brass {
+  border: 0; color: var(--brass-ink);
+  background: linear-gradient(180deg, var(--brass-light), var(--brass) 60%, var(--brass-dark));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 8px rgba(0, 0, 0, .3);
+}
+.btn.brass:hover { filter: brightness(1.07); }
+.check { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-soft); cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--brass); }
+#status { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--muted); }
+#status.ok { color: var(--ok); }
+.open-lib {
+  justify-self: start; display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none;
+  color: var(--brass-light); font-weight: 650; cursor: pointer;
+}
+:root[data-theme='light'] .open-lib { color: var(--brass-dark); }
+.open-lib:hover { text-decoration: underline; }
