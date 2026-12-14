@@ -1,8 +1,9 @@
 import { CircleCheck, Command, PanelRight, Plus, Search } from 'lucide-react';
 import { useEffect } from 'react';
-import { isDusty, linkCount } from '../lib/model';
+import { linkCount } from '../lib/model';
 import { newBook, setDesk } from './actions';
 import { Desk } from './Desk';
+import { Guide, PinOffer } from './Guide';
 import { Dialogs } from './Dialogs';
 import { DndProvider } from './dnd';
 import { useHotkeys, useOpenTabs } from './hooks';
@@ -21,6 +22,7 @@ export function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
   const openCount = windows.reduce((n, w) => n + w.length, 0);
+  useEffect(() => S().set({ openTabs: windows.flat() }), [windows]);
 
   return (
     <DndProvider>
@@ -28,6 +30,7 @@ export function App() {
         <Sidebar />
         <main className="hall">
           <Topbar openCount={openCount} />
+          <PinOffer />
           <div className="stacks" id="stacks">
             <Stacks />
           </div>
@@ -36,6 +39,7 @@ export function App() {
       </div>
       <Dialogs />
       <Palette />
+      <Guide />
       <Toast />
     </DndProvider>
   );
@@ -56,18 +60,10 @@ function Topbar({ openCount }: { openCount: number }) {
     icon = section.icon;
     title = section.name;
     sub = `${plural(books.length, BOOKS)} · ${plural(linkCount(books), LINKS)}`;
-  } else if (view === 'pinned') {
-    icon = '🔖';
-    title = 'Закладки';
-    sub = 'Книги, к которым вы возвращаетесь чаще всего';
-  } else if (view === 'dusty') {
-    icon = '🕸️';
-    title = 'Пылятся';
-    sub = `Не открывали больше 30 дней: ${plural(lib.groups.filter((g) => isDusty(g)).length, BOOKS)}`;
   } else if (view === 'trash') {
     icon = '🗃️';
-    title = 'Списанные';
-    sub = 'Удалённое за последние 30 дней';
+    title = 'Архив';
+    sub = 'Удалённое за последние 30 дней — можно вернуть на полку';
   }
 
   return (

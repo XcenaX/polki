@@ -26,6 +26,9 @@ try {
   const app = await b.open(`chrome-extension://${b.extId}/app.html`);
   await app.front();
   await sleep(1200);
+  // первый запуск: закрыть мини-гайд и полосу «Закрепить вкладку»
+  await app.click(`document.querySelector('#guide-skip')`);
+  await app.click(`document.querySelector('#pin-later')`);
   if ((await app.eval('document.documentElement.dataset.theme')) !== 'dark') await app.click(`document.querySelector('#theme')`);
   await app.click(`document.querySelector('#toggle-desk')`);
   await sleep(500);
@@ -56,6 +59,8 @@ try {
   const popup = await b.attach(target.targetId);
   await b.decorate(popup);
   await sleep(800);
+  await popup.click(`document.querySelector('#all')`);
+  await sleep(500);
   await shot(popup, 'screenshot-popup.png');
   if (b.errors.length) console.log('page errors:', [...new Set(b.errors)]);
 } finally {

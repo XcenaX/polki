@@ -1,10 +1,11 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useRef, useState, type CSSProperties } from 'react';
-import { COVERS, INBOX, isSafeUrl, SECTION_COLORS, SECTION_COLORS as COLORS } from '../lib/model';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { COVERS, INBOX, isSafeUrl, SECTION_COLORS } from '../lib/model';
 import {
   currentSection, deleteSection, importText, removeBook, restoreFile, saveBook, saveLink, saveSection,
 } from './actions';
 import { S, useStore, type DialogState } from './store';
+import { PickTabsForm, PlaceForm } from './Pickers';
 import { EmojiGrid, Swatches } from './ui';
 
 export function Dialogs() {
@@ -32,6 +33,10 @@ function Body({ dialog, close }: { dialog: DialogState; close: () => void }) {
       return <LinkForm bookId={dialog.bookId} linkId={dialog.linkId} close={close} />;
     case 'import':
       return <ImportForm close={close} />;
+    case 'place':
+      return <PlaceForm tabs={dialog.tabs} close={close} />;
+    case 'pick-tabs':
+      return <PickTabsForm bookId={dialog.bookId} close={close} />;
     case 'confirm':
       return (
         <form
@@ -50,7 +55,7 @@ function Body({ dialog, close }: { dialog: DialogState; close: () => void }) {
   }
 }
 
-function Actions({ submit, close, extra, danger }: { submit: string; close: () => void; extra?: React.ReactNode; danger?: boolean }) {
+function Actions({ submit, close, extra, danger }: { submit: string; close: () => void; extra?: ReactNode; danger?: boolean }) {
   return (
     <div className="actions-row">
       <button type="submit" className={danger ? 'btn danger-fill' : 'btn brass'}>
@@ -119,7 +124,7 @@ function BookForm({ bookId, sectionId, close }: { bookId?: string; sectionId?: s
                 removeBook(book.id);
               }}
             >
-              Списать книгу
+              Убрать в архив
             </button>
           )
         }
@@ -131,7 +136,7 @@ function BookForm({ bookId, sectionId, close }: { bookId?: string; sectionId?: s
 function SectionForm({ sectionId, close }: { sectionId?: string; close: () => void }) {
   const lib = S().lib;
   const section = sectionId ? lib.sections.find((s) => s.id === sectionId) : undefined;
-  const unused = SECTION_COLORS.find((c) => !lib.sections.some((s) => s.color === c.value)) ?? COLORS[0];
+  const unused = SECTION_COLORS.find((c) => !lib.sections.some((s) => s.color === c.value)) ?? SECTION_COLORS[0];
   const [name, setName] = useState(section?.name ?? '');
   const [icon, setIcon] = useState(section?.icon ?? '📁');
   const [color, setColor] = useState(section?.color ?? unused.value);

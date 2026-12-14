@@ -1,6 +1,6 @@
 // Сохранение из всплывающего окна идёт здесь: само окно может закрыться раньше, чем закроются вкладки.
 import { INBOX, isSavable, makeBook, makeLink } from './lib/model';
-import { loadLibrary, saveLibrary } from './lib/storage';
+import { loadLibrary, openLibrary, rememberBook, saveLibrary } from './lib/storage';
 
 interface StashMessage {
   type: 'stash';
@@ -20,6 +20,7 @@ async function stash(message: StashMessage) {
   const links = picked.map((t) => makeLink(t.url!, t.title || t.url));
   const book = message.bookId ? lib.groups.find((g) => g.id === message.bookId) : undefined;
   let added = links.length;
+  let target = book?.id;
   if (book) {
     const have = new Set(book.links.map((l) => l.url));
     const fresh = links.filter((l) => !have.has(l.url));
@@ -28,9 +29,12 @@ async function stash(message: StashMessage) {
     added = fresh.length;
   } else {
     const sectionId = lib.sections.some((s) => s.id === message.sectionId) ? message.sectionId : INBOX;
-    lib.groups.unshift(makeBook(sectionId, links));
+    const created = makeBook(sectionId, links);
+    lib.groups.unshift(created);
+    target = created.id;
   }
   await saveLibrary(lib);
+  if (target) await rememberBook(target);
 
   if (message.close) {
     // Чтобы окно не закрылось целиком, оставляем в нём библиотеку.
@@ -41,6 +45,11 @@ async function stash(message: StashMessage) {
   }
   return { saved: picked.length, added };
 }
+
+// Сразу после установки открываем библиотеку: там встречает мини-гайд.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') void openLibrary();
+});
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   if (message?.type !== 'stash') return false;

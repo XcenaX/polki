@@ -1,11 +1,11 @@
 // Быстрый переход по Ctrl+K: книги, ссылки, шкафы и действия.
 import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
-import { Archive, Bookmark, Download, FolderPlus, Moon, PanelRight, Plus, Wind } from 'lucide-react';
+import { Archive, Download, FolderPlus, Moon, PanelRight, Plus } from 'lucide-react';
 import { titleOf } from '../lib/model';
 import { exportLibrary, go, newBook, openLink, reveal, sectionName, setDesk, toggleTheme } from './actions';
 import { S, useStore } from './store';
-import { Favicon } from './ui';
+import { Favicon, wordsFilter } from './ui';
 
 export function Palette() {
   const open = useStore((s) => s.palette);
@@ -24,10 +24,7 @@ export function Palette() {
           <Command
             label="Быстрый переход"
             loop
-            filter={(value, search) => {
-              const text = value.toLowerCase();
-              return search.toLowerCase().split(/\s+/).every((word) => text.includes(word)) ? 1 : 0;
-            }}
+            filter={wordsFilter}
           >
             <Command.Input placeholder="Книга, ссылка, шкаф или действие…" />
             <Command.List>
@@ -42,14 +39,8 @@ export function Palette() {
                 <Command.Item value="действие стол открытые вкладки" onSelect={run(() => setDesk(true))}>
                   <PanelRight size={16} /> Открыть стол с вкладками
                 </Command.Item>
-                <Command.Item value="действие закладки" onSelect={run(() => go('pinned'))}>
-                  <Bookmark size={16} /> Закладки
-                </Command.Item>
-                <Command.Item value="действие пылятся старые" onSelect={run(() => go('dusty'))}>
-                  <Wind size={16} /> Пылятся
-                </Command.Item>
-                <Command.Item value="действие списанные корзина удалённые" onSelect={run(() => go('trash'))}>
-                  <Archive size={16} /> Списанные
+                <Command.Item value="действие архив корзина удалённые списанные" onSelect={run(() => go('trash'))}>
+                  <Archive size={16} /> Архив
                 </Command.Item>
                 <Command.Item value="действие тема день ночь" onSelect={run(toggleTheme)}>
                   <Moon size={16} /> Сменить зал: день / ночь

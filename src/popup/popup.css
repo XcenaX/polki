@@ -1,39 +1,76 @@
 * { box-sizing: border-box; }
 body.popup-body {
-  margin: 0; width: 320px; color: var(--text); font: 14px/1.45 var(--sans);
+  margin: 0; width: 340px; color: var(--text); font: 14px/1.45 var(--sans);
   background: radial-gradient(400px 200px at 50% -60px, var(--lamp), transparent 70%), var(--room);
 }
-button, input, select { font: inherit; color: inherit; }
-.popup { display: grid; gap: 12px; padding: 16px; }
+button, input { font: inherit; color: inherit; }
+.popup { display: grid; gap: 10px; padding: 16px; }
 .popup-head {
-  display: flex; align-items: center; gap: 11px; margin: -16px -16px 2px; padding: 14px 16px; color: #f6ecd9;
+  display: flex; align-items: center; gap: 11px; margin: -16px -16px 4px; padding: 14px 16px; color: #f6ecd9;
   background: repeating-linear-gradient(91deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-dark), var(--wood-deep));
   border-bottom: 3px solid var(--brass);
 }
-.popup-head img { width: 34px; height: 34px; border-radius: 8px; }
-.popup-head strong { display: block; font: 700 19px/1.1 var(--serif); }
-.popup-head small { color: rgba(246, 236, 217, .65); font-size: 12px; }
-.field { display: grid; gap: 5px; }
-.field > span { font-size: 12px; font-weight: 650; color: var(--muted); }
-.field select { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--field); }
+.popup-head img { width: 32px; height: 32px; border-radius: 8px; }
+.popup-head strong { font: 700 20px/1.1 var(--serif); }
+
 .btn {
-  display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 14px; border-radius: 11px;
-  border: 1px solid var(--line-strong); background: var(--hover); font-weight: 650; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 11px;
+  border: 1px solid var(--line-strong); background: var(--hover); font-weight: 650; text-align: left; cursor: pointer;
 }
-.btn:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.btn:disabled { opacity: .45; cursor: default; }
 .btn.brass {
   border: 0; color: var(--brass-ink);
   background: linear-gradient(180deg, var(--brass-light), var(--brass) 60%, var(--brass-dark));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 3px 8px rgba(0, 0, 0, .3);
 }
-.btn.brass:hover { filter: brightness(1.07); }
+.btn.brass:hover:not(:disabled) { filter: brightness(1.07); background: linear-gradient(180deg, var(--brass-light), var(--brass) 60%, var(--brass-dark)); }
+.btn .count { margin-left: auto; min-width: 24px; padding: 1px 8px; border-radius: 20px; text-align: center; font-size: 12px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+#status { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+#status.ok { color: var(--ok); }
+
+/* шаг «Куда поставить?» */
+.popup.choosing { gap: 10px; }
+.choose-head { display: flex; align-items: center; gap: 8px; }
+.choose-head strong { font: 700 18px var(--serif); }
+.back { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.back:hover { background: var(--hover); }
+.chooser-what {
+  display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px 11px; border-radius: 10px;
+  background: color-mix(in srgb, var(--brass) 14%, transparent); font-weight: 600;
+}
+.chooser-what span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav { width: 16px; height: 16px; flex: none; border-radius: 3px; }
+.cmd-search { position: relative; margin-bottom: 6px; }
+.cmd-search > svg { position: absolute; left: 12px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.chooser [cmdk-input] {
+  width: 100%; height: 42px; padding: 0 12px 0 38px; border-radius: 11px; border: 1px solid var(--line-strong);
+  background: var(--field); color: var(--text); outline: none;
+}
+.chooser [cmdk-input]:focus { border-color: var(--brass); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 28%, transparent); }
+.chooser [cmdk-list] { max-height: 290px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+.chooser [cmdk-group-heading] { padding: 8px 8px 3px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.chooser [cmdk-item] { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 8px; border-radius: 8px; cursor: pointer; }
+.chooser [cmdk-item][data-selected='true'] { background: color-mix(in srgb, var(--brass) 24%, transparent); }
+.chooser [cmdk-empty] { padding: 20px; text-align: center; color: var(--muted); }
+.cmd-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmd-sub { margin-left: auto; padding-left: 10px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.cmd-cover { width: 10px; height: 18px; border-radius: 1px 3px 3px 1px; flex: none; }
 .check { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-soft); cursor: pointer; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--brass); }
-#status { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--muted); }
-#status.ok { color: var(--ok); }
-.open-lib {
-  justify-self: start; display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none;
-  color: var(--brass-light); font-weight: 650; cursor: pointer;
+
+/* шкафы в списке «Куда поставить?» — заголовки крупнее книг, книги под ними с отступом */
+.chooser { --chooser-bg: var(--room); --chooser-ink: var(--text); }
+.chooser .shelf-group [cmdk-group-heading] {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin: 4px 0 2px; padding: 9px 4px;
+  font: 700 16px/1.2 var(--serif); letter-spacing: .02em; text-transform: none; color: var(--chooser-ink);
+  background: var(--chooser-bg);
 }
-:root[data-theme='light'] .open-lib { color: var(--brass-dark); }
-.open-lib:hover { text-decoration: underline; }
+.chooser .shelf-group [cmdk-group-heading]::before,
+.chooser .shelf-group [cmdk-group-heading]::after {
+  content: ''; flex: 1; height: 1px; min-width: 24px;
+  background: linear-gradient(90deg, transparent, var(--brass));
+}
+.chooser .shelf-group [cmdk-group-heading]::after { background: linear-gradient(90deg, var(--brass), transparent); }
+.chooser .shelf-group [cmdk-item] { padding-left: 24px; }

@@ -1,9 +1,9 @@
 import { useDndContext, useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Archive, Bookmark, Download, Library, Moon, Pencil, Plus, Sun, Upload, Wind, type LucideIcon } from 'lucide-react';
+import { Archive, CircleHelp, Download, Library, Moon, Pencil, Plus, Sun, Upload, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { isDusty, linkCount, type Section } from '../lib/model';
+import { linkCount, type Section } from '../lib/model';
 import { exportLibrary, go, toggleTheme } from './actions';
 import { did, parse, safeVertical } from './dnd';
 import { S, useStore } from './store';
@@ -13,22 +13,16 @@ export function Sidebar() {
   const lib = useStore((s) => s.lib);
   const view = useStore((s) => s.view);
   const theme = useStore((s) => s.theme);
-  const now = Date.now();
   return (
     <nav className="catalog" aria-label="Каталог">
       <div className="brand">
         <img src="icons/128.png" alt="" />
-        <div>
-          <strong>Полки</strong>
-          <small>домашняя библиотека вкладок</small>
-        </div>
+        <strong>Полки</strong>
       </div>
 
       <ul className="views">
         <ViewItem id="all" icon={Library} label="Вся библиотека" count={linkCount(lib.groups)} active={view === 'all'} />
-        <ViewItem id="pinned" icon={Bookmark} label="Закладки" count={lib.groups.filter((g) => g.pinned).length} active={view === 'pinned'} droppable />
-        <ViewItem id="dusty" icon={Wind} label="Пылятся" count={lib.groups.filter((g) => isDusty(g, now)).length} active={view === 'dusty'} />
-        <ViewItem id="trash" icon={Archive} label="Списанные" count={lib.trash.length} active={view === 'trash'} />
+        <ViewItem id="trash" icon={Archive} label="Архив" count={lib.trash.length} active={view === 'trash'} droppable />
       </ul>
 
       <div className="catalog-label">
@@ -44,6 +38,9 @@ export function Sidebar() {
       </SortableContext>
 
       <div className="tools">
+        <button type="button" id="guide" className="tool" onClick={() => S().set({ guide: true })}>
+          <CircleHelp size={17} /> Как пользоваться
+        </button>
         <button type="button" id="import" className="tool" onClick={() => S().set({ dialog: { kind: 'import' } })}>
           <Upload size={17} /> Импорт
         </button>
@@ -69,7 +66,7 @@ function ViewItem({ id, icon: Icon, label, count, active, droppable }: {
 }) {
   const drop = useDroppable({ id: did('view', id), disabled: !droppable });
   const { active: dragging } = useDndContext();
-  const hot = drop.isOver && dragging && parse(dragging.id).kind === 'book';
+  const hot = drop.isOver && dragging && ['book', 'link'].includes(parse(dragging.id).kind);
   return (
     <li
       ref={drop.setNodeRef}

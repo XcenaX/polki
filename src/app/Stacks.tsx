@@ -5,19 +5,19 @@ import { CSS } from '@dnd-kit/utilities';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
   Archive, Bookmark, BookOpen, ChevronDown, ChevronRight, Ellipsis, ExternalLink, Pencil, Plus, RotateCcw,
-  Sparkles, Trash2, Wind, X,
+  Trash2, X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
-  host, isDusty, lastActivity, linkCount, titleOf, type Book, type Link, type Section,
+  host, linkCount, titleOf, type Book, type Link, type Section,
 } from '../lib/model';
 import {
-  dustOff, emptyTrash, go, newBook, openBook, openLink, pinBook, purge, removeBook, removeLink, renameBook,
-  restore, sectionName, targetBook, toggleSection,
+  emptyTrash, go, newBook, openBook, openLink, pickTabs, pinBook, purge, removeBook, removeLink, renameBook,
+  restore, sectionName, toggleSection,
 } from './actions';
 import { did, parse, safeRect, safeVertical } from './dnd';
 import { S, useStore } from './store';
-import { agoPhrase, BOOKS, cls, duration, Favicon, formatDate, IconButton, InlineEdit, LINKS, plural } from './ui';
+import { agoPhrase, BOOKS, cls, Favicon, formatDate, IconButton, InlineEdit, LINKS, plural } from './ui';
 
 function matchLinks(book: Book, q: string): Link[] | null {
   if (!q) return book.links;
@@ -36,17 +36,12 @@ export function Stacks() {
   const q = query.trim().toLowerCase();
   if (view === 'trash' && !q) return <TrashView />;
 
-  const now = Date.now();
-  const filtered = Boolean(q) || view === 'pinned' || view === 'dusty';
-  const special = view === 'all' || view === 'pinned' || view === 'dusty';
+  const filtered = Boolean(q);
   const cases = [];
   for (const section of lib.sections) {
-    if (!q && !special && section.id !== view) continue;
+    if (!q && view !== 'all' && section.id !== view) continue;
     const own = lib.groups.filter((g) => g.sectionId === section.id);
-    let books = own;
-    if (!q && view === 'pinned') books = books.filter((b) => b.pinned);
-    if (!q && view === 'dusty') books = books.filter((b) => isDusty(b, now));
-    const items = books
+    const items = own
       .map((book) => ({ book, links: matchLinks(book, q) }))
       .filter((x): x is { book: Book; links: Link[] } => Boolean(x.links));
     if (filtered && !items.length) continue;
@@ -55,8 +50,6 @@ export function Stacks() {
 
   if (!cases.length) {
     if (q) return <Empty icon="🔍" title="Ничего не нашлось" text="Попробуйте другое слово — ищу по названиям, адресам и заметкам." />;
-    if (view === 'pinned') return <Empty icon="🔖" title="Закладок пока нет" text="Нажмите на ленточку на обложке книги или перетащите книгу на «Закладки» в каталоге." />;
-    if (view === 'dusty') return <Empty icon="✨" title="Пыли нет" text="Сюда попадут книги, которые не открывали больше 30 дней." />;
     return <Empty icon="📚" title="Библиотека пуста" text="Откройте «Стол» и расставьте вкладки по полкам." />;
   }
 
@@ -155,8 +148,6 @@ function NewBookSlot({ section }: { section: Section }) {
 }
 
 function BookCard({ book, links }: { book: Book; links: Link[] }) {
-  const target = useStore((s) => s.target);
-  const deskOpen = useStore((s) => s.deskOpen);
   const flash = useStore((s) => s.flash);
   const query = useStore((s) => s.query);
   const [editing, setEditing] = useState(false);
@@ -184,7 +175,6 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
     return () => clearTimeout(timer);
   }, [flash, book.id]);
 
-  const dusty = isDusty(book);
   const style = {
     transform: CSS.Translate.toString(sortable.transform),
     transition: sortable.transition,
@@ -199,11 +189,9 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
       className={cls(
         'book',
         book.pinned && 'pinned',
-        dusty && 'dusty',
         !book.links.length && 'is-empty',
         sortable.isDragging && 'ghost',
         overHere && 'drop-target',
-        deskOpen && target === book.id && 'targeted',
         flash === book.id && 'flash',
       )}
     >
@@ -237,7 +225,7 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
             onClick={() => pinBook(book.id, !book.pinned)}
           />
           <IconButton icon={ExternalLink} label="Открыть все" onClick={() => openBook(book)} />
-          <BookMenu book={book} dusty={dusty} />
+          <BookMenu book={book} />
         </div>
       </header>
 
@@ -259,22 +247,16 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
       </SortableContext>
 
       <footer className="book-foot">
-        {dusty ? (
-          <span className="dust" title="Давно не открывали">
-            <Wind size={13} /> пылится {duration(lastActivity(book))}
-          </span>
-        ) : (
-          <span>с {formatDate(book.created)}</span>
-        )}
-        <button type="button" className="add-slot" onClick={() => targetBook(book.id)} onPointerDown={(e) => e.stopPropagation()}>
-          <Plus size={13} /> Со стола
+        <span>с {formatDate(book.created)}</span>
+        <button type="button" className="add-slot" onClick={() => pickTabs(book.id)} onPointerDown={(e) => e.stopPropagation()}>
+          <Plus size={13} /> Добавить вкладку
         </button>
       </footer>
     </article>
   );
 }
 
-function BookMenu({ book, dusty }: { book: Book; dusty: boolean }) {
+function BookMenu({ book }: { book: Book }) {
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild>
@@ -287,23 +269,18 @@ function BookMenu({ book, dusty }: { book: Book; dusty: boolean }) {
           <Menu.Item className="menu-item" onSelect={() => openBook(book)}>
             <BookOpen size={15} /> Открыть все вкладки
           </Menu.Item>
-          <Menu.Item className="menu-item" onSelect={() => targetBook(book.id)}>
-            <Plus size={15} /> Добавить вкладки со стола
+          <Menu.Item className="menu-item" onSelect={() => pickTabs(book.id)}>
+            <Plus size={15} /> Добавить открытые вкладки
           </Menu.Item>
           <Menu.Item className="menu-item" onSelect={() => pinBook(book.id, !book.pinned)}>
             <Bookmark size={15} /> {book.pinned ? 'Убрать закладку' : 'Заложить закладку'}
           </Menu.Item>
-          {dusty && (
-            <Menu.Item className="menu-item" onSelect={() => dustOff(book.id)}>
-              <Sparkles size={15} /> Сдуть пыль
-            </Menu.Item>
-          )}
           <Menu.Item className="menu-item" onSelect={() => S().set({ dialog: { kind: 'book', bookId: book.id } })}>
             <Pencil size={15} /> Обложка, раздел, заметка…
           </Menu.Item>
           <Menu.Separator className="menu-sep" />
           <Menu.Item className="menu-item danger" onSelect={() => removeBook(book.id)}>
-            <Archive size={15} /> Списать книгу
+            <Archive size={15} /> Убрать в архив
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>
@@ -360,14 +337,14 @@ function Entry({ book, link }: { book: Book; link: Link }) {
 function TrashView() {
   const lib = useStore((s) => s.lib);
   if (!lib.trash.length) {
-    return <Empty icon="🗃️" title="Списанных нет" text="Удалённые книги и ссылки лежат здесь 30 дней — их можно вернуть на полку." />;
+    return <Empty icon="🗃️" title="Архив пуст" text="Сюда попадают убранные книги и ссылки. Они хранятся 30 дней, их можно вернуть на полку. Перетащите книгу или ссылку на «Архив» в каталоге, чтобы убрать её." />;
   }
   return (
     <div className="trash">
       <div className="trash-bar">
-        <p>Списанное хранится 30 дней, потом исчезает само.</p>
+        <p>Архив хранится 30 дней, потом очищается сам.</p>
         <button type="button" className="btn danger" onClick={emptyTrash}>
-          <Trash2 size={16} /> Очистить
+          <Trash2 size={16} /> Очистить архив
         </button>
       </div>
       <ul className="trash-list">
@@ -380,7 +357,7 @@ function TrashView() {
                 {item.book
                   ? `${plural(item.book.links.length, LINKS)} · из шкафа «${sectionName(lib, item.book.sectionId) || 'удалён'}»`
                   : `из книги «${item.bookName ?? ''}»`}
-                {' · списано '}
+                {' · убрано '}
                 {agoPhrase(item.deletedAt)}
               </small>
             </div>

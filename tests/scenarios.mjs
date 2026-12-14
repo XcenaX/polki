@@ -46,17 +46,64 @@ try {
   const books = () => app.eval(`[...document.querySelectorAll('.stacks .book .cover .title')].map((n) => n.textContent)`);
   const toast = () => app.eval(`document.querySelector('#toast-text')?.textContent ?? ''`);
   const undo = () => app.click(q('#undo'));
-  const setTarget = (value) => app.eval(`(() => { const s = document.querySelector('#target'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, ${J(value)}); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  // Окно выбора с поиском: напечатать запрос и нажать Enter.
+  const choose = async (query) => {
+    await sleep(250);
+    await app.type(query);
+    await sleep(250);
+    await app.key('Enter');
+    await sleep(300);
+  };
+  const choices = () => app.eval(`[...document.querySelectorAll('.chooser [cmdk-item]')].map((n) => n.textContent)`);
+
+  // ---------- первый запуск: гайд и закрепление вкладки ----------
+  await check('guide opens on first run', async () => expect(await app.eval(`document.querySelector('.guide h2')?.textContent`), 'Добро пожаловать в «Полки»'));
+  await check('guide steps forward and back', async () => {
+    await app.click(q('#guide-next'));
+    const second = await app.eval(`document.querySelector('.guide h2').textContent`);
+    await app.click(byText('.guide button', 'Назад'));
+    expect([second, await app.eval(`document.querySelector('.guide h2').textContent`)], ['Как поставить вкладку на полку', 'Добро пожаловать в «Полки»']);
+  });
+  await check('skip closes the guide', async () => {
+    await app.click(q('#guide-skip'));
+    expect(await app.eval(`Boolean(document.querySelector('.guide'))`), false);
+  });
+  await check('«Как пользоваться» reopens it, «Начать» on the last step closes it', async () => {
+    await app.click(q('#guide'));
+    for (let i = 0; i < 3; i++) await app.click(q('#guide-next'));
+    const last = await app.eval(`document.querySelector('#guide-next').textContent`);
+    await app.click(q('#guide-next'));
+    expect([last, await app.eval(`Boolean(document.querySelector('.guide'))`)], ['Начать', false]);
+  });
+  await check('offer to pin the library tab, pinning works', async () => {
+    const offered = await app.eval(`Boolean(document.querySelector('.pin-offer'))`);
+    await app.click(q('#pin-tab'));
+    await sleep(400);
+    const pinned = await app.eval(`chrome.tabs.getCurrent().then((t) => t.pinned)`);
+    expect([offered, pinned, await app.eval(`Boolean(document.querySelector('.pin-offer'))`)], [true, true, false]);
+  });
+  await check('no brand subtitle under the logo', async () => expect(await app.eval(`document.querySelector('.brand').textContent.trim()`), 'Полки'));
 
   // ---------- перенос данных первой версии ----------
   await check('v1 data migrated: version, icons, colours, covers', async () => {
     const l = await lib();
     expect([l.version, l.sections.map((s) => s.icon), l.groups.every((g) => /^#[0-9a-f]{6}$/i.test(g.color)), Array.isArray(l.trash)], [2, ['📥', '🏢', '🎮'], true, true]);
   });
-  await check('nothing dusty right after migration', async () => expect(await app.eval(`document.querySelectorAll('.book.dusty').length`), 0));
   await check('auto title for unnamed book', async () => expect((await books())[0], 'Example'));
   await check('all books on a shelf have equal height', async () =>
     expect(await app.eval(`new Set([...document.querySelectorAll('.stacks .book')].map((b) => Math.round(b.getBoundingClientRect().height))).size`), 1));
+  await check('at most three books in a row, each wide enough for titles', async () => {
+    const [columns, width] = await app.eval(`(() => {
+      const books = [...document.querySelectorAll('.stacks .book')];
+      return [new Set(books.map((b) => Math.round(b.getBoundingClientRect().left))).size, Math.round(books[0].getBoundingClientRect().width)];
+    })()`);
+    expect([columns <= 3, width >= 290], [true, true]);
+  });
+  await check('link title gets more room than the site address', async () =>
+    expect(await app.eval(`[...document.querySelectorAll('.entry .line')].filter((l) => {
+      const a = l.querySelector('a').getBoundingClientRect().width, h = l.querySelector('.host').getBoundingClientRect().width;
+      return a + 1 < Math.min(l.querySelector('a').scrollWidth, h);
+    }).map((l) => l.querySelector('a').textContent.slice(0, 20) + ' ' + Math.round(l.querySelector('a').getBoundingClientRect().width) + '/' + Math.round(l.querySelector('.host').getBoundingClientRect().width))`), []));
   await check('long titles do not overflow the book', async () =>
     app.eval(`[...document.querySelectorAll('.stacks .book')].every((b) => b.scrollWidth <= b.clientWidth + 1)`));
   await check('12 links scroll inside the book, not stretch it', async () =>
@@ -179,20 +226,18 @@ try {
     const ribbon = await app.eval(`Boolean(${bookEl('Много')}.querySelector('.ribbon'))`);
     expect([pinned, ribbon], [true, true]);
   });
-  await check('Закладки view shows only pinned', async () => {
-    await app.click(viewItem('Закладки'));
-    const seen = await books();
-    await app.click(viewItem('Вся библиотека'));
-    expect(seen, ['Много']);
-  });
-  await check('drag a book onto Закладки pins it', async () => {
-    await app.drag(`${bookEl('Фильмы')}.querySelector('.cover-meta')`, viewItem('Закладки'));
-    expect((await book('g4')).pinned, true);
+  await check('sidebar has no Закладки and Пылятся, archive is called Архив', async () =>
+    expect(await app.eval(`[...document.querySelectorAll('.view-item .label')].map((n) => n.textContent)`), ['Вся библиотека', 'Архив']));
+  await check('drag a book onto Архив archives it, undo returns it', async () => {
+    await app.drag(`${bookEl('Фильмы')}.querySelector('.cover-meta')`, viewItem('Архив'));
+    const archived = !(await lib()).groups.some((g) => g.id === 'g4') && (await lib()).trash.length === 1;
+    await undo();
+    expect([archived, (await lib()).groups.some((g) => g.id === 'g4')], [true, true]);
   });
   await check('unpin via the book menu', async () => {
-    await app.click(coverBtn('Фильмы', 'Ещё'));
+    await app.click(coverBtn('Много', 'Ещё'));
     await app.click(menuItem('Убрать закладку'));
-    expect((await book('g4')).pinned, false);
+    expect((await book('g5')).pinned, false);
   });
   await check('book dialog: cover colour, shelf, note', async () => {
     await app.click(coverBtn('Отчёты 2026', 'Ещё'));
@@ -210,22 +255,19 @@ try {
     await app.click(slot('work'));
     await app.type('Сессия');
     await app.key('Enter');
-    const s = await lib();
-    const g = s.groups.find((x) => x.name === 'Сессия');
-    expect([g?.sectionId, await app.eval(`!document.querySelector('.desk')`)], ['work', false]);
+    await sleep(1200); // книга подсвечивается и плавно прокручивается в поле зрения
+    const g = (await lib()).groups.find((x) => x.name === 'Сессия');
+    expect([g?.sectionId, await app.eval(`Boolean(document.querySelector('.book.flash'))`)], ['work', true]);
   });
-  await check('new book is the desk target', async () => {
-    const id = (await lib()).groups.find((x) => x.name === 'Сессия').id;
-    expect(await app.eval(`document.querySelector('#target').value`), id);
-  });
-  await check('write off a book and bring it back from Списанные', async () => {
+  await check('archive a book from its menu and bring it back from Архив', async () => {
     await app.click(coverBtn('Сессия', 'Ещё'));
-    await app.click(menuItem('Списать книгу'));
+    await app.click(menuItem('Убрать в архив'));
     const gone = !(await lib()).groups.some((g) => g.name === 'Сессия');
-    await app.click(viewItem('Списанные'));
+    await app.click(viewItem('Архив'));
+    const heading = await app.eval(`document.querySelector('.heading h1').textContent`);
     await app.click(`[...document.querySelectorAll('.trash-item')].find((n) => n.textContent.includes('Сессия')).querySelector('.btn')`);
     await app.click(viewItem('Вся библиотека'));
-    expect([gone, (await lib()).groups.some((g) => g.name === 'Сессия'), (await lib()).trash.length], [true, true, 0]);
+    expect([gone, heading.includes('Архив'), (await lib()).groups.some((g) => g.name === 'Сессия'), (await lib()).trash.length], [true, true, true, 0]);
   });
 
   // ---------- ссылки ----------
@@ -250,7 +292,7 @@ try {
     await app.key('Escape');
     expect([still, (await book('g1')).links[0].url], [true, 'https://docs.example.com/a']);
   });
-  await check('remove link goes to Списанные, undo restores', async () => {
+  await check('remove link goes to Архив, undo restores', async () => {
     await app.click(`${entry('Charlie')}.querySelector('button[aria-label="Убрать ссылку"]')`);
     const after = (await titles('g1')).length;
     const inTrash = (await lib()).trash.length;
@@ -346,11 +388,11 @@ try {
     expect([shown.length, shown[0].startsWith('Отчёты 2026'), flashed], [1, true, true]);
   });
   await check('Ctrl+K action opens the desk', async () => {
-    await app.click(q('#close-desk'));
+    const closed = await app.eval(`!document.querySelector('.desk')`);
     await app.key('k', { ctrl: true });
     await app.type('стол');
     await app.key('Enter');
-    expect(await app.eval(`Boolean(document.querySelector('.desk'))`), true);
+    expect([closed, await app.eval(`Boolean(document.querySelector('.desk'))`)], [true, true]);
   });
 
   // ---------- стол ----------
@@ -367,15 +409,52 @@ try {
     expect([['Page one', 'Page two', 'Page three'].every((n) => names.includes(n)), names.includes('Полки')], [true, false]);
   });
   await check('badge counts open tabs', async () => expect(Number(await app.eval(`document.querySelector('#open-count').textContent`)), (await slipNames()).length));
-  await check('"Со стола" on a book targets it; click on a slip adds', async () => {
-    await app.click(`${bookEl('Отчёты 2026')}.querySelector('.add-slot')`);
+  await check('desk has no target picker, checkbox or footer text', async () =>
+    expect(await app.eval(`[document.querySelector('#target'), document.querySelector('#close-added'), document.querySelector('.desk .hint')].every((n) => !n)`), true));
+  await check('click on a slip asks where to put it; search finds the book', async () => {
     await app.click(slip('Page one'));
-    expect((await titles('g2')).at(-1), 'Page one');
+    const asked = await app.eval(`document.querySelector('.chooser h2')?.textContent`);
+    await choose('отчёты');
+    expect([asked, (await titles('g2')).at(-1), await dialogOpen()], ['Куда поставить?', 'Page one', false]);
+  });
+  await check('recent book is offered first', async () => {
+    await app.click(slip('Page two'));
+    await sleep(250);
+    const first = (await choices())[0];
+    await app.key('Escape');
+    expect(first.startsWith('Отчёты 2026'), true);
   });
   await check('same tab twice is refused', async () => {
     const n = (await titles('g2')).length;
     await app.click(slip('Page one'));
+    await choose('отчёты');
     expect([(await titles('g2')).length, await toast()], [n, 'Эта вкладка уже есть в книге']);
+  });
+  await check('search shows only matching books, nothing found message', async () => {
+    await app.click(slip('Page two'));
+    await sleep(250);
+    await app.type('фильмы');
+    await sleep(250);
+    const found = await choices();
+    await app.key('a', { ctrl: true });
+    await app.type('zzzzzz');
+    await sleep(250);
+    const empty = await app.eval(`document.querySelector('.chooser [cmdk-empty]')?.textContent`);
+    await app.key('Escape');
+    expect([found.length, found[0]?.startsWith('Фильмы'), empty], [1, true, 'Ничего не нашлось']);
+  });
+  await check('«Добавить вкладку» on a book lists open tabs with search', async () => {
+    await app.click(`${byId('g4')}.querySelector('.add-slot')`);
+    const title = await app.eval(`document.querySelector('.chooser h2')?.textContent`);
+    await choose('three');
+    expect([title, (await titles('g4')).at(-1)], ['Добавить в «Фильмы»', 'Page three']);
+  });
+  await check('tab already in the book is marked in the picker', async () => {
+    await app.click(`${byId('g4')}.querySelector('.add-slot')`);
+    await sleep(250);
+    const marked = await app.eval(`[...document.querySelectorAll('.chooser [cmdk-item]')].find((n) => n.textContent.includes('Page three'))?.textContent.includes('уже в книге')`);
+    await app.key('Escape');
+    expect(marked, true);
   });
   await check('saved mark on slip', async () => app.eval(`Boolean(${slip('Page one')}.querySelector('.saved'))`));
   await check('desk filter', async () => {
@@ -400,19 +479,19 @@ try {
     const l = await lib();
     expect([l.groups.length, l.groups[0].sectionId, l.groups[0].links[0].title], [n + 1, 'fun', 'Page three']);
   });
-  await check('target "new book" keeps filling the same new book', async () => {
-    await setTarget('');
+  await check('slip into a new book of a chosen shelf', async () => {
     const n = (await lib()).groups.length;
     await app.click(slip('Page one'));
-    await app.click(slip('Page two'));
+    await choose('новая книга досуг');
     const l = await lib();
-    expect([l.groups.length, l.groups[0].links.map((x) => x.title)], [n + 1, ['Page one', 'Page two']]);
+    expect([l.groups.length, l.groups[0].sectionId, l.groups[0].links.map((x) => x.title)], [n + 1, 'fun', ['Page one']]);
   });
-  await check('"Все в книгу" adds every tab of the window', async () => {
-    await setTarget('');
+  await check('"Все в книгу" puts every tab of the window into the chosen book', async () => {
     const listed = (await slipNames()).length;
     await app.click(byText('.window-head button', 'Все в книгу'));
-    expect((await lib()).groups[0].links.length, listed);
+    const what = await app.eval(`document.querySelector('.chooser-what')?.textContent`);
+    await choose('новая книга неразобранное');
+    expect([what.includes(String(listed)), (await lib()).groups[0].links.length], [true, listed]);
   });
   await check('new tab appears on the desk, closed one disappears', async () => {
     const extra = await b.open(b.site + 'late');
@@ -422,15 +501,6 @@ try {
     await b.send('Target.closeTarget', { targetId: extra.targetId });
     await sleep(700);
     expect([shown, (await slipNames()).includes('Page late')], [true, false]);
-  });
-  await check('"убирать со стола" closes the tab after adding', async () => {
-    await app.click(q('#close-added'));
-    await setTarget('g2');
-    await app.click(slip('Page two'));
-    await sleep(700);
-    const left = (await b.targets()).some((t) => t.type === 'page' && t.url === b.site + 'two');
-    await app.click(q('#close-added'));
-    expect([(await titles('g2')).includes('Page two'), left], [true, false]);
   });
   await app.shot('t02-desk.png');
 
@@ -456,18 +526,6 @@ try {
     await app.front();
     expect((await count()) - before, size);
   });
-  await check('old book gets dusty, «Пылятся» lists it, dust can be blown off', async () => {
-    await app.eval(`chrome.storage.local.get('polki').then(({ polki }) => { const g = polki.groups.find((x) => x.id === 'g3'); g.touched = 1; g.created = 1; g.links.forEach((l) => delete l.opened); polki.rev = 'ext1'; return chrome.storage.local.set({ polki }); })`);
-    await sleep(500);
-    const dusty = await app.eval(`[...document.querySelectorAll('.book.dusty .title')].map((n) => n.textContent)`);
-    await app.click(viewItem('Пылятся'));
-    const listed = await books();
-    await app.click(`document.querySelector('.stacks .book .cover button[aria-label="Ещё"]')`);
-    await app.click(menuItem('Сдуть пыль'));
-    const after = await app.eval(`document.querySelectorAll('.stacks .book').length`);
-    await app.click(viewItem('Вся библиотека'));
-    expect([dusty.length, listed.length, after], [1, 1, 0]);
-  });
   await check('theme switch persists after reload', async () => {
     const before = await app.eval(`document.documentElement.dataset.theme`);
     await app.click(q('#theme'));
@@ -477,6 +535,7 @@ try {
     expect([now !== before, await app.eval(`document.documentElement.dataset.theme`)], [true, now]);
   });
   await check('desk stays open after reload', async () => app.eval(`Boolean(document.querySelector('.desk'))`));
+  await check('guide does not come back after reload', async () => expect(await app.eval(`Boolean(document.querySelector('.guide'))`), false));
   await app.shot('t03-theme.png');
   await app.click(q('#close-desk'));
 
@@ -545,21 +604,36 @@ try {
     return page;
   };
   const closePopup = async (popup) => { await popup.eval('window.close()').catch(() => {}); await sleep(300); };
-  await check('popup saves the current tab into a chosen existing book', async () => {
+  await check('popup shows three buttons and no pickers until you press save', async () => {
     await one.front();
     const popup = await openPopup();
     await popup.shot('t04-popup.png');
-    await popup.eval(`(() => { const set = (sel, v) => { const s = document.querySelector(sel); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', { bubbles: true })); }; set('#section', 'inbox'); })()`);
-    await sleep(200);
-    const options = await popup.eval(`[...document.querySelectorAll('#book option')].map((o) => o.textContent)`);
-    await popup.eval(`(() => { const s = document.querySelector('#book'); const id = [...s.options].find((o) => o.textContent === 'Синхро')?.value; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, id); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    const before = (await book('g2')).links.length;
+    const state = await popup.eval(`[['one', 'all', 'open'].every((id) => document.getElementById(id)), document.querySelectorAll('select, input').length]`);
+    await closePopup(popup);
+    expect(state, [true, 0]);
+  });
+  await check('popup: save this tab → search the book → Enter', async () => {
+    await one.front();
+    const popup = await openPopup();
     await popup.click(q('#one'));
-    await sleep(700);
-    const status = await popup.eval(`document.querySelector('#status').textContent`);
+    const asked = await popup.eval(`document.querySelector('.choose-head strong')?.textContent`);
+    await popup.type('синхро');
+    await sleep(250);
+    await popup.key('Enter');
+    await sleep(800);
+    const status = await popup.eval(`document.querySelector('#status')?.textContent`);
     await closePopup(popup);
     // Page one уже есть в книге — второй раз не добавится.
-    expect([options.includes('Синхро'), status, (await book('g2')).links.length], [true, 'Эти вкладки уже стоят в этой книге', before]);
+    expect([asked, status], ['Куда поставить?', 'Эти вкладки уже стоят в этой книге']);
+  });
+  await check('popup: back arrow returns to the three buttons', async () => {
+    await one.front();
+    const popup = await openPopup();
+    await popup.click(q('#all'));
+    await popup.click(q('#back'));
+    const buttons = await popup.eval(`Boolean(document.getElementById('open'))`);
+    await closePopup(popup);
+    expect(buttons, true);
   });
   await check('popup saves the whole window into a new book and closes tabs', async () => {
     await b.open(b.site + 'pinned');
@@ -567,10 +641,12 @@ try {
     await app.eval(`chrome.tabs.query({}).then((all) => chrome.tabs.update(all.find((t) => t.url.endsWith('/pinned')).id, { pinned: true }))`);
     await one.front();
     const popup = await openPopup();
-    await popup.eval(`(() => { const s = document.querySelector('#section'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'fun'); s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    await sleep(200);
-    await popup.click(q('#close'));
     await popup.click(q('#all'));
+    await popup.click(q('#close'));
+    await popup.click(q('[cmdk-input]'));
+    await popup.type('новая книга досуг');
+    await sleep(250);
+    await popup.key('Enter');
     await sleep(1500);
     const l = await lib();
     const urls = l.groups[0].links.map((x) => x.url);
@@ -578,6 +654,14 @@ try {
     expect([l.groups[0].sectionId, urls.some((u) => u.endsWith('/loose')), urls.some((u) => u.endsWith('/pinned')),
       pages.some((t) => t.url.endsWith('/loose')), pages.some((t) => t.url.endsWith('/pinned')), pages.some((t) => t.url === appUrl)],
       ['fun', true, false, false, true, true]);
+  });
+  await check('popup «Открыть библиотеку» switches to the open library tab', async () => {
+    const libraries = async () => (await b.targets()).filter((x) => x.type === 'page' && x.url.startsWith(appUrl)).length;
+    const before = await libraries();
+    const popup = await openPopup();
+    await popup.click(q('#open')).catch(() => {});
+    await sleep(600);
+    expect(await libraries(), before);
   });
   await check('library page updated after popup save', async () => {
     await app.front();

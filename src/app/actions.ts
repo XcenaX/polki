@@ -3,15 +3,10 @@ import {
   INBOX, makeBook, makeLink, normalize, parseText, titleOf, uid,
   type Book, type Library, type Link,
 } from '../lib/model';
-import { setPrefs } from '../lib/storage';
-import { S } from './store';
+import { rememberBook, setPrefs } from '../lib/storage';
+import { S, type TabInfo } from './store';
 
-export interface TabInfo {
-  tabId: number;
-  url: string;
-  title: string;
-  window: number;
-}
+export type { TabInfo };
 
 const bookOf = (lib: Library, id: string) => lib.groups.find((g) => g.id === id);
 export const sectionName = (lib: Library, id: string) => lib.sections.find((s) => s.id === id)?.name ?? '';
@@ -41,9 +36,14 @@ export function setDesk(open: boolean) {
   void setPrefs({ deskOpen: open });
 }
 
-export function targetBook(bookId: string) {
-  S().set({ target: bookId });
-  setDesk(true);
+// Окно «Куда поставить?» для вкладок со стола.
+export function placeTabs(tabs: TabInfo[]) {
+  if (tabs.length) S().set({ dialog: { kind: 'place', tabs } });
+}
+
+// Окно выбора открытых вкладок для конкретной книги.
+export function pickTabs(bookId: string) {
+  S().set({ dialog: { kind: 'pick-tabs', bookId } });
 }
 
 export function reveal(bookId: string) {
@@ -63,14 +63,18 @@ export function toggleTheme() {
   void setPrefs({ theme });
 }
 
-export function setCloseAdded(value: boolean) {
-  S().set({ closeAdded: value });
-  void setPrefs({ closeAdded: value });
+// Закрепить вкладку самой библиотеки (Chrome держит её слева и не даёт закрыть случайно).
+export async function pinLibraryTab() {
+  const own = await chrome.tabs.getCurrent();
+  if (own?.id) await chrome.tabs.update(own.id, { pinned: true });
+  S().set({ ownPinned: true });
+  void setPrefs({ pinLibrary: true });
+  S().notify('Вкладка «Полок» закреплена');
 }
 
 // ---------- ссылки и вкладки ----------
 
-export async function addTabs(tabs: TabInfo[], bookId: string, beforeLinkId?: string, sectionId = currentSection()) {
+export function addTabs(tabs: TabInfo[], bookId: string, beforeLinkId?: string, sectionId = currentSection()) {
   const book = bookOf(S().lib, bookId);
   const fresh = tabs.filter((t) => !book?.links.some((l) => l.url === t.url));
   if (!fresh.length) {
@@ -97,15 +101,14 @@ export async function addTabs(tabs: TabInfo[], bookId: string, beforeLinkId?: st
       ? `На полку поставлено вкладок: ${links.length}`
       : created ? 'Вкладка стала новой книгой' : 'Вкладка поставлена на полку',
   );
-  if (created) {
-    // Следующие вкладки со стола пойдут в ту же новую книгу.
-    if (S().target === bookId && S().deskOpen) S().set({ target: created.id });
-    S().set({ flash: created.id });
-  }
-  if (S().closeAdded) {
-    const own = await chrome.tabs.getCurrent();
-    await chrome.tabs.remove(fresh.map((t) => t.tabId).filter((id) => id !== own?.id));
-  }
+  if (created) S().set({ flash: created.id });
+  remember(created?.id ?? bookId);
+}
+
+// Недавние книги стоят первыми в окне «Куда поставить?».
+function remember(bookId: string) {
+  S().set({ recent: [bookId, ...S().recent.filter((id) => id !== bookId)].slice(0, 5) });
+  void rememberBook(bookId);
 }
 
 export function moveLink(linkId: string, toBookId: string, beforeLinkId?: string) {
@@ -161,7 +164,7 @@ export function removeLink(bookId: string, linkId: string) {
     const stored = bookOf(lib, bookId);
     if (stored) stored.links = stored.links.filter((l) => l.id !== linkId);
     lib.trash.unshift({ id: uid(), deletedAt: Date.now(), link: structuredClone(link), bookId, bookName: titleOf(book) });
-  }, 'Ссылка списана');
+  }, 'Ссылка убрана в архив');
 }
 
 export function saveLink(bookId: string, linkId: string, patch: { title: string; url: string; note: string }) {
@@ -220,13 +223,6 @@ export function renameBook(bookId: string, name: string) {
   });
 }
 
-export function dustOff(bookId: string) {
-  S().update((lib) => {
-    const book = bookOf(lib, bookId);
-    if (book) book.touched = Date.now();
-  }, 'Пыль сдута');
-}
-
 export function openBook(book: Book) {
   const run = () => {
     for (const link of book.links) void chrome.tabs.create({ url: link.url, active: false });
@@ -250,8 +246,7 @@ export function removeBook(bookId: string) {
   S().update((lib) => {
     lib.groups = lib.groups.filter((g) => g.id !== bookId);
     lib.trash.unshift({ id: uid(), deletedAt: Date.now(), book: structuredClone(book) });
-  }, `Книга «${titleOf(book)}» списана`);
-  if (S().target === bookId) S().set({ target: '' });
+  }, `Книга «${titleOf(book)}» убрана в архив`);
 }
 
 export function saveBook(data: { id?: string; name: string; color: string; sectionId: string; note: string }) {
@@ -278,11 +273,10 @@ export function saveBook(data: { id?: string; name: string; color: string; secti
   }, `Книга «${titleOf(book)}» поставлена на полку`);
   const view = S().view;
   if (view !== 'all' && view !== data.sectionId) S().set({ view: data.sectionId });
-  S().set({ target: book.id, flash: book.id });
-  setDesk(true);
+  S().set({ flash: book.id });
 }
 
-// ---------- списанные ----------
+// ---------- архив ----------
 
 export function restore(trashId: string) {
   S().update((lib) => {
@@ -303,7 +297,7 @@ export function restore(trashId: string) {
       }
       book.links.push(item.link);
     }
-  }, 'Возвращено на полку');
+  }, 'Возвращено из архива на полку');
 }
 
 export function purge(trashId: string) {
@@ -317,11 +311,11 @@ export function emptyTrash() {
   S().set({
     dialog: {
       kind: 'confirm',
-      title: 'Очистить списанные?',
+      title: 'Очистить архив?',
       text: `Удалится навсегда: ${count}. Вернуть их будет нельзя.`,
       confirm: 'Очистить',
       danger: true,
-      action: () => S().update((lib) => (lib.trash = []), 'Списанные очищены'),
+      action: () => S().update((lib) => (lib.trash = []), 'Архив очищен'),
     },
   });
 }

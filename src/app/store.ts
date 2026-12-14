@@ -2,12 +2,21 @@ import { create } from 'zustand';
 import { emptyLibrary, type Library } from '../lib/model';
 import { saveLibrary } from '../lib/storage';
 
-// view: 'all' | 'pinned' | 'dusty' | 'trash' | id раздела
+export interface TabInfo {
+  tabId: number;
+  url: string;
+  title: string;
+  window: number;
+}
+
+// view: 'all' | 'trash' (архив) | id раздела
 export type DialogState =
   | { kind: 'book'; bookId?: string; sectionId?: string }
   | { kind: 'section'; sectionId?: string }
   | { kind: 'link'; bookId: string; linkId: string }
   | { kind: 'import' }
+  | { kind: 'place'; tabs: TabInfo[] }
+  | { kind: 'pick-tabs'; bookId: string }
   | { kind: 'confirm'; title: string; text: string; confirm: string; danger?: boolean; action: () => void };
 
 export interface Toast {
@@ -23,12 +32,15 @@ export interface Store {
   view: string;
   query: string;
   deskOpen: boolean;
-  target: string;
+  openTabs: TabInfo[];
+  recent: string[];
   flash: string;
   dialog: DialogState | null;
   palette: boolean;
+  guide: boolean;
+  ownPinned: boolean | null;
+  pinDismissed: boolean;
   theme: 'light' | 'dark';
-  closeAdded: boolean;
   update: (mutate: (lib: Library) => void, message?: string) => void;
   replace: (lib: Library) => void;
   undoLast: () => void;
@@ -43,12 +55,15 @@ export const useStore = create<Store>()((set, get) => ({
   view: 'all',
   query: '',
   deskOpen: false,
-  target: '',
+  openTabs: [],
+  recent: [],
   flash: '',
   dialog: null,
   palette: false,
+  guide: false,
+  ownPinned: null,
+  pinDismissed: false,
   theme: 'dark',
-  closeAdded: false,
 
   // Любое изменение библиотеки идёт здесь: копия, правка, сохранение. С сообщением можно отменить.
   update(mutate, message) {

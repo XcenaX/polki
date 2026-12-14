@@ -20,7 +20,7 @@ const CHROME = [
 ].find((p) => p && fs.existsSync(p));
 if (!CHROME) throw new Error('Chrome not found: set CHROME_PATH');
 
-export async function start({ extensionSource, seed, width = 1440, height = 1300 }) {
+export async function start({ extensionSource, seed, width = 1440, height = 2400 }) {
   const work = fs.mkdtempSync(path.join(HERE, 'run-'));
   const ext = path.join(work, 'ext');
   const profile = path.join(work, 'profile');
@@ -160,7 +160,7 @@ export async function start({ extensionSource, seed, width = 1440, height = 1300
       page.drag = async (fromExpr, toExpr, { dx = 0.5, dy = 0.5, fromDx = 0.3 } = {}) => {
         await page.eval(`(() => { const f = ${fromExpr}, t = ${toExpr}; const sc = document.querySelector('.stacks');
           if (sc && sc.contains(f) && t && sc.contains(t)) { const a = f.getBoundingClientRect(), b = t.getBoundingClientRect(); sc.scrollBy(0, (a.top + a.bottom + b.top + b.bottom) / 4 - innerHeight / 2); }
-          else f.scrollIntoView({ block: 'center' }); })()`);
+          else { if (t && sc && sc.contains(t)) t.scrollIntoView({ block: 'center' }); f.scrollIntoView({ block: 'nearest' }); } })()`);
         await sleep(120);
         const from = await page.point(fromExpr, { dx: fromDx });
         await mouse('mousePressed', from.x, from.y);
@@ -179,6 +179,10 @@ export async function start({ extensionSource, seed, width = 1440, height = 1300
         await sleep(150);
         await mouse('mouseMoved', to.x, to.y, { buttons: 1 });
         await sleep(150);
+        if (process.env.DEBUG_DRAG) {
+          const at = await page.eval(`(() => { const h = document.elementFromPoint(${to.x}, ${to.y}); return [innerHeight, h && (h.closest('[data-book],.drawer,.book-slot,.view-item')?.outerHTML.slice(0, 90) ?? h.tagName)]; })()`);
+          console.log('DRAG', JSON.stringify({ from: [Math.round(from.x), Math.round(from.y)], to: [Math.round(to.x), Math.round(to.y)], at }));
+        }
         await mouse('mouseReleased', to.x, to.y);
         await sleep(450);
       };

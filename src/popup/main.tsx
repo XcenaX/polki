@@ -1,92 +1,129 @@
+// Окно кнопки на панели Chrome: три действия, а выбор книги — только после «Сохранить».
 import '@fontsource-variable/inter';
 import '@fontsource-variable/lora';
 import '../app/tokens.css';
 import './popup.css';
-import { BookmarkPlus, Layers, Library as LibraryIcon } from 'lucide-react';
+import { ArrowLeft, BookmarkPlus, Layers, Library as LibraryIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { INBOX, titleOf, type Library } from '../lib/model';
-import { getPrefs, loadLibrary, setPrefs } from '../lib/storage';
+import { BookChooser } from '../app/BookChooser';
+import { Favicon, plural, TABS } from '../app/ui';
+import { isSavable, type Library } from '../lib/model';
+import { getPrefs, loadLibrary, openLibrary, setPrefs } from '../lib/storage';
+
+interface Page {
+  url: string;
+  title: string;
+}
 
 function Popup() {
   const [lib, setLib] = useState<Library | null>(null);
-  const [section, setSection] = useState(INBOX);
-  const [book, setBook] = useState('');
+  const [recent, setRecent] = useState<string[]>([]);
+  const [current, setCurrent] = useState<Page | null>(null);
+  const [windowPages, setWindowPages] = useState<Page[]>([]);
+  const [mode, setMode] = useState<'one' | 'all' | null>(null);
   const [close, setClose] = useState(false);
   const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
 
   useEffect(() => {
     void (async () => {
-      const [loaded, prefs] = await Promise.all([loadLibrary(), getPrefs()]);
+      const [loaded, prefs, tabs] = await Promise.all([loadLibrary(), getPrefs(), chrome.tabs.query({ currentWindow: true })]);
       if (prefs.theme) document.documentElement.dataset.theme = prefs.theme;
-      const sec = loaded.sections.some((s) => s.id === prefs.popupSection) ? prefs.popupSection! : INBOX;
-      setSection(sec);
-      setBook(loaded.groups.some((g) => g.id === prefs.popupBook && g.sectionId === sec) ? prefs.popupBook! : '');
+      const pages = (tabs: chrome.tabs.Tab[]) => tabs.filter((t) => isSavable(t.url) && !t.pinned).map((t) => ({ url: t.url!, title: t.title || t.url! }));
+      setCurrent(pages(tabs.filter((t) => t.active))[0] ?? null);
+      setWindowPages(pages(tabs));
+      setRecent(prefs.recent ?? []);
       setClose(Boolean(prefs.popupClose));
       setLib(loaded);
     })();
   }, []);
   if (!lib) return null;
 
-  const books = lib.groups.filter((g) => g.sectionId === section);
-  const stash = async (onlyActive: boolean) => {
-    await setPrefs({ popupSection: section, popupBook: book, popupClose: close });
+  const chosen = mode === 'one' ? (current ? [current] : []) : windowPages;
+
+  const save = async (bookId: string, sectionId: string) => {
+    await setPrefs({ popupClose: close });
     const win = await chrome.windows.getCurrent();
-    const result = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId: section, bookId: book || undefined, onlyActive, close });
+    const result = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId, bookId: bookId || undefined, onlyActive: mode === 'one', close });
+    setMode(null);
     if (result?.error) setStatus({ text: `Не получилось: ${result.error}`, ok: false });
     else if (!result?.saved) setStatus({ text: 'Нечего сохранять: служебные и закреплённые вкладки не берутся', ok: false });
     else if (!result.added) setStatus({ text: 'Эти вкладки уже стоят в этой книге', ok: false });
     else setStatus({ text: `Сохранено вкладок: ${result.added}`, ok: true });
   };
 
+  if (mode) {
+    return (
+      <div className="popup choosing">
+        <div className="choose-head">
+          <button type="button" id="back" className="back" title="Назад" aria-label="Назад" onClick={() => setMode(null)}>
+            <ArrowLeft size={18} />
+          </button>
+          <strong>Куда поставить?</strong>
+        </div>
+        <div className="chooser-what">
+          {chosen.length === 1 ? <Favicon url={chosen[0].url} /> : <Layers size={16} />}
+          <span>{chosen.length === 1 ? chosen[0].title : plural(chosen.length, TABS)}</span>
+        </div>
+        <div className="chooser">
+          <BookChooser lib={lib} recent={recent} urls={new Set(chosen.map((p) => p.url))} onChoose={(bookId, sectionId) => void save(bookId, sectionId)} />
+        </div>
+        <label className="check">
+          <input id="close" type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
+          Закрыть {mode === 'one' ? 'вкладку' : 'вкладки'} после сохранения
+        </label>
+      </div>
+    );
+  }
+
   return (
     <div className="popup">
       <div className="popup-head">
         <img src="icons/48.png" alt="" />
-        <div>
-          <strong>Полки</strong>
-          <small>поставить вкладки на полку</small>
-        </div>
+        <strong>Полки</strong>
       </div>
-      <label className="field">
-        <span>Шкаф</span>
-        <select id="section" value={section} onChange={(e) => { setSection(e.target.value); setBook(''); }}>
-          {lib.sections.map((s) => (
-            <option key={s.id} value={s.id}>{s.icon} {s.name}</option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span>Книга</span>
-        <select id="book" value={book} onChange={(e) => setBook(e.target.value)}>
-          <option value="">＋ Новая книга</option>
-          {books.map((b) => (
-            <option key={b.id} value={b.id}>{titleOf(b)}</option>
-          ))}
-        </select>
-      </label>
-      <button type="button" id="one" className="btn brass" onClick={() => void stash(true)}>
-        <BookmarkPlus size={17} /> Сохранить эту вкладку
+      <button
+        type="button"
+        id="one"
+        className="btn brass"
+        disabled={!current}
+        title={current ? current.title : 'Служебные и закреплённые вкладки не сохраняются'}
+        onClick={() => {
+          setStatus(null);
+          setMode('one');
+        }}
+      >
+        <BookmarkPlus size={18} /> Сохранить эту вкладку
       </button>
-      <button type="button" id="all" className="btn" onClick={() => void stash(false)}>
-        <Layers size={17} /> Сохранить все вкладки окна
+      <button
+        type="button"
+        id="all"
+        className="btn"
+        disabled={!windowPages.length}
+        onClick={() => {
+          setStatus(null);
+          setMode('all');
+        }}
+      >
+        <Layers size={18} /> Сохранить все вкладки окна
+        {windowPages.length > 0 && <span className="count">{windowPages.length}</span>}
       </button>
-      <label className="check">
-        <input id="close" type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
-        Закрывать после сохранения
-      </label>
-      <p id="status" className={status?.ok ? 'ok' : ''} role="status">{status?.text}</p>
       <button
         type="button"
         id="open"
-        className="open-lib"
+        className="btn"
         onClick={async () => {
-          await chrome.tabs.create({ url: chrome.runtime.getURL('app.html') });
+          await openLibrary();
           window.close();
         }}
       >
-        <LibraryIcon size={16} /> Открыть библиотеку
+        <LibraryIcon size={18} /> Открыть библиотеку
       </button>
+      {status && (
+        <p id="status" className={status.ok ? 'ok' : ''} role="status">
+          {status.text}
+        </p>
+      )}
     </div>
   );
 }

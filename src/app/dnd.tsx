@@ -9,7 +9,7 @@ import {
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { titleOf, type Book, type Link, type Section } from '../lib/model';
 import {
-  addTabs, bookToSection, findLink, linkToNewBook, moveBook, moveLink, moveSection, pinBook, type TabInfo,
+  addTabs, bookToSection, findLink, linkToNewBook, moveBook, moveLink, moveSection, removeBook, removeLink, type TabInfo,
 } from './actions';
 import { S } from './store';
 import { Favicon, LINKS, plural } from './ui';
@@ -26,7 +26,7 @@ export function parse(raw: UniqueIdentifier) {
 // Куда что можно бросить.
 const ACCEPTS: Partial<Record<Kind, Kind[]>> = {
   book: ['book', 'new', 'drawer', 'view'],
-  link: ['link', 'pages', 'new', 'drawer'],
+  link: ['link', 'pages', 'new', 'drawer', 'view'],
   tab: ['link', 'pages', 'new', 'drawer'],
   drawer: ['drawer'],
   case: ['case'],
@@ -64,20 +64,24 @@ function handleDrop({ active, over }: DragEndEvent) {
         if (to) moveLink(a.id, to.book.id, o.id);
       } else if (o.kind === 'pages') moveLink(a.id, o.id);
       else if (o.kind === 'new' || o.kind === 'drawer') linkToNewBook(a.id, o.id);
+      else if (o.kind === 'view') {
+        const at = findLink(lib, a.id);
+        if (at) removeLink(at.book.id, a.id);
+      }
       break;
     case 'tab': {
       const tab = active.data.current?.tab as TabInfo;
       if (o.kind === 'link') {
         const to = findLink(lib, o.id);
-        if (to) void addTabs([tab], to.book.id, o.id);
-      } else if (o.kind === 'pages') void addTabs([tab], o.id);
-      else if (o.kind === 'new' || o.kind === 'drawer') void addTabs([tab], '', undefined, o.id);
+        if (to) addTabs([tab], to.book.id, o.id);
+      } else if (o.kind === 'pages') addTabs([tab], o.id);
+      else if (o.kind === 'new' || o.kind === 'drawer') addTabs([tab], '', undefined, o.id);
       break;
     }
     case 'book':
       if (o.kind === 'book') moveBook(a.id, o.id);
       else if (o.kind === 'new' || o.kind === 'drawer') bookToSection(a.id, o.id);
-      else if (o.kind === 'view') pinBook(a.id, true);
+      else if (o.kind === 'view') removeBook(a.id);
       break;
     case 'drawer':
     case 'case':

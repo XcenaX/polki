@@ -34,14 +34,38 @@ export async function loadLibrary(): Promise<Library> {
 export interface Prefs {
   theme?: 'light' | 'dark';
   deskOpen?: boolean;
-  closeAdded?: boolean;
+  recent?: string[];
+  guideSeen?: boolean;
+  pinLibrary?: boolean;
+  pinDismissed?: boolean;
   popupSection?: string;
   popupBook?: string;
   popupClose?: boolean;
 }
 
 export async function getPrefs(): Promise<Prefs> {
-  return (await chrome.storage.local.get(['theme', 'deskOpen', 'closeAdded', 'popupSection', 'popupBook', 'popupClose'])) as Prefs;
+  return (await chrome.storage.local.get(['theme', 'deskOpen', 'recent', 'guideSeen', 'pinLibrary', 'pinDismissed', 'popupClose'])) as Prefs;
+}
+
+// Недавние книги — первыми в списках «Куда поставить?».
+export async function rememberBook(bookId: string) {
+  const { recent = [] } = await getPrefs();
+  const next = [bookId, ...recent.filter((id) => id !== bookId)].slice(0, 5);
+  await setPrefs({ recent: next });
+  return next;
+}
+
+// Открыть библиотеку: переключиться на уже открытую вкладку, а не плодить новые.
+export async function openLibrary() {
+  const url = chrome.runtime.getURL('app.html');
+  const [tab] = await chrome.tabs.query({ url: url + '*' });
+  if (tab?.id) {
+    await chrome.tabs.update(tab.id, { active: true });
+    if (tab.windowId) await chrome.windows.update(tab.windowId, { focused: true });
+    return;
+  }
+  const { pinLibrary } = await getPrefs();
+  await chrome.tabs.create({ url, pinned: Boolean(pinLibrary) });
 }
 
 export const setPrefs = (patch: Prefs) => chrome.storage.local.set(patch);

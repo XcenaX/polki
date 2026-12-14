@@ -2,6 +2,12 @@ import type { LucideIcon } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { DAY, EMOJIS, type Swatch } from '../lib/model';
 
+// Поиск в списках: каждое слово запроса должно встретиться, без «размытых» совпадений.
+export const wordsFilter = (value: string, search: string) => {
+  const text = value.toLowerCase();
+  return search.toLowerCase().split(/\s+/).every((word) => text.includes(word)) ? 1 : 0;
+};
+
 export const cls = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
 export const faviconUrl = (url: string) =>
