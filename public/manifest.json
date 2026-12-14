@@ -3,13 +3,29 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyFvPcspeWvSsgPHOpHiUVkqIOceGOJ4OrLUotf2snOIgrPq28WsMNUXg0MZGBgoJWVLlHf7mE6fQtcGMWre79k2vEexb2v/KT9jJKk5p0Fi6O4x3yqqaQ6n4mw8gFPeU9vy0h/HGwU08CKv9XEXC4NA+TzOLHuckQjwtSoWunLiEUQAEGHnHwNfPBMPTY8A2Z1CWiCXNPbZKH2XKoSl0AlWQpRvP5iCc+gXEIOL4HGYl3dkbuAeo/Kt/0L/OAcVLL1RIjY8+oyFB9FdG3q4WGYdJpYYue58+lckqlLP8RTEOx2uAFFO1gIdynlb1/SvwiFMIOPKr/7LkfovbOVpjPwIDAQAB",
   "name": "Полки",
   "version": "2.0.0",
-  "description": "Домашняя библиотека вкладок: разделы-шкафы, книги-группы, закладки и перетаскивание.",
-  "permissions": ["tabs", "storage", "favicon"],
-  "background": { "service_worker": "background.js", "type": "module" },
+  "description": "Домашняя библиотека вкладок: шкафы, книги, поиск и перетаскивание. Замена OneTab, данные остаются в браузере.",
+  "homepage_url": "https://github.com/XcenaX/polki",
+  "permissions": [
+    "tabs",
+    "storage",
+    "favicon"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "action": {
     "default_title": "Полки",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
   },
-  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }
