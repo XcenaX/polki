@@ -1,5 +1,6 @@
 // Загрузка пакета в Chrome Web Store и отправка на проверку (Chrome Web Store API v2).
 // Использование: node scripts/cws-publish.mjs release/polki-2.0.1.zip [--dry-run] [--no-publish]
+//                node scripts/cws-publish.mjs --check   (только войти и показать состояние в магазине)
 //
 // Переменные окружения (в GitHub — секреты репозитория):
 //   CWS_PUBLISHER_ID     ID издателя (кабинет разработчика → «Издатель» → «Настройки»)
@@ -16,6 +17,7 @@ const args = process.argv.slice(2);
 const zip = args.find((a) => !a.startsWith('--'));
 const dryRun = args.includes('--dry-run');
 const noPublish = args.includes('--no-publish');
+const checkOnly = args.includes('--check');
 const env = process.env;
 
 function fail(message) {
@@ -28,7 +30,7 @@ const auth = env.CWS_SERVICE_ACCOUNT ? 'service-account' : env.CWS_REFRESH_TOKEN
 if (!auth) missing.push('CWS_SERVICE_ACCOUNT (или CWS_CLIENT_ID + CWS_CLIENT_SECRET + CWS_REFRESH_TOKEN)');
 if (auth === 'oauth') missing.push(...['CWS_CLIENT_ID', 'CWS_CLIENT_SECRET'].filter((k) => !env[k]));
 if (missing.length) fail(`Не заданы секреты: ${missing.join(', ')}. Как их получить — docs/publishing.md`);
-if (!zip || !fs.existsSync(zip)) fail(`Нет файла пакета: ${zip ?? '(не указан)'}. Сначала: npm run package`);
+if (!checkOnly && (!zip || !fs.existsSync(zip))) fail(`Нет файла пакета: ${zip ?? '(не указан)'}. Сначала: npm run package`);
 
 const item = `${API}/v2/publishers/${encodeURIComponent(env.CWS_PUBLISHER_ID)}/items/${encodeURIComponent(env.CWS_EXTENSION_ID)}`;
 const uploadUrl = `${API}/upload/v2/publishers/${encodeURIComponent(env.CWS_PUBLISHER_ID)}/items/${encodeURIComponent(env.CWS_EXTENSION_ID)}:upload`;
@@ -77,6 +79,15 @@ const uploadState = (json) => {
   const found = JSON.stringify(json).match(/"(?:\w*[uU]ploadState)"\s*:\s*"([A-Z_]+)"/);
   return found ? found[1] : '';
 };
+
+if (checkOnly) {
+  const token = await accessToken();
+  console.log('Токен Google получен.');
+  const status = await call('GET', `${item}:fetchStatus`, token);
+  console.log('Состояние в магазине:', JSON.stringify(status, null, 2));
+  console.log('Проверка прошла: ключ, ID издателя и ID расширения подходят, доступ у сервисного аккаунта есть.');
+  process.exit(0);
+}
 
 const size = Math.round(fs.statSync(zip).size / 1024);
 console.log(`Пакет: ${zip} (${size} КБ), издатель ${env.CWS_PUBLISHER_ID}, расширение ${env.CWS_EXTENSION_ID}, вход: ${auth}`);

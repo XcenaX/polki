@@ -4,6 +4,15 @@ name: Publish to Chrome Web Store
 on:
   push:
     tags: ['v*.*.*']
+  # Ручной запуск во вкладке Actions: check — только войти и показать состояние в магазине,
+  # upload — загрузить пакет без отправки на проверку, publish — загрузить и отправить.
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'check / upload / publish'
+        type: choice
+        options: [check, upload, publish]
+        default: check
 
 permissions:
   contents: write
@@ -25,6 +34,7 @@ jobs:
       - run: npm run package
 
       - name: Метка совпадает с версией в manifest.json
+        if: github.ref_type == 'tag'
         run: |
           version=$(node -p "require('./public/manifest.json').version")
           echo "VERSION=$version" >> "$GITHUB_ENV"
@@ -41,9 +51,17 @@ jobs:
           CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-        run: node scripts/cws-publish.mjs "release/polki-$VERSION.zip"
+          MODE: ${{ inputs.mode || 'publish' }}
+        run: |
+          VERSION=$(node -p "require('./public/manifest.json').version")
+          case "$MODE" in
+            check) node scripts/cws-publish.mjs --check ;;
+            upload) node scripts/cws-publish.mjs "release/polki-$VERSION.zip" --no-publish ;;
+            *) node scripts/cws-publish.mjs "release/polki-$VERSION.zip" ;;
+          esac
 
       - name: Релиз на GitHub с готовым zip
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
