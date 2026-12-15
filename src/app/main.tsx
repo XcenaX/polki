@@ -19,6 +19,7 @@ useStore.setState({
   recent: Array.isArray(prefs.recent) ? prefs.recent : [],
   guide: !prefs.guideSeen,
   pinDismissed: Boolean(prefs.pinDismissed),
+  backupNudgeDismissed: Boolean(prefs.backupNudgeDismissed),
 });
 
 // Закреплена ли вкладка самой библиотеки — для предложения её закрепить.

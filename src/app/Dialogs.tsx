@@ -5,6 +5,7 @@ import {
   askDeleteSection, currentSection, deleteSection, importText, removeBook, restoreFile, saveBook, saveLink, saveSection,
 } from './actions';
 import { S, useStore, type DialogState } from './store';
+import { BackupForm } from './Backup';
 import { ContactsCard } from './Contacts';
 import { PickTabsForm, PlaceForm } from './Pickers';
 import { BOOKS, EmojiGrid, LINKS, plural, Swatches } from './ui';
@@ -36,6 +37,8 @@ function Body({ dialog, close }: { dialog: DialogState; close: () => void }) {
       return <ImportForm close={close} />;
     case 'contacts':
       return <ContactsCard close={close} />;
+    case 'backup':
+      return <BackupForm close={close} />;
     case 'delete-section':
       return <DeleteSectionForm sectionId={dialog.sectionId} close={close} />;
     case 'place':

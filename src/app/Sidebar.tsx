@@ -1,19 +1,21 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Archive, CircleHelp, Download, Library, Moon, Pencil, Plus, Send, Sun, Upload, type LucideIcon } from 'lucide-react';
+import { Archive, Library, Pencil, Plus, Settings, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { linkCount, type Section } from '../lib/model';
-import { exportLibrary, go, toggleTheme } from './actions';
+import { go } from './actions';
 import { did, safeVertical } from './dnd';
+import { useBackup } from './Backup';
 import { useDrag } from './dragState';
 import { S, useStore } from './store';
+import { backupWarn } from './Settings';
 import { cls, IconButton } from './ui';
 
 export function Sidebar() {
   const lib = useStore((s) => s.lib);
   const view = useStore((s) => s.view);
-  const theme = useStore((s) => s.theme);
+  const warn = backupWarn(useBackup());
   return (
     <nav className="catalog" aria-label="Каталог">
       <div className="brand">
@@ -24,6 +26,7 @@ export function Sidebar() {
       <ul className="views">
         <ViewItem id="all" icon={Library} label="Вся библиотека" count={linkCount(lib.groups)} active={view === 'all'} />
         <ViewItem id="trash" icon={Archive} label="Архив" count={lib.trash.length} active={view === 'trash'} droppable />
+        <ViewItem id="settings" icon={Settings} label="Настройки" active={view === 'settings'} dot={warn ? 'Резервные копии выключены или давно не делались' : undefined} />
       </ul>
 
       <div className="catalog-label">
@@ -38,33 +41,16 @@ export function Sidebar() {
         </ul>
       </SortableContext>
 
-      <div className="tools">
-        <button type="button" id="guide" className="tool" onClick={() => S().set({ guide: true })}>
-          <CircleHelp size={17} /> Как пользоваться
-        </button>
-        <button type="button" id="import" className="tool" onClick={() => S().set({ dialog: { kind: 'import' } })}>
-          <Upload size={17} /> Импорт
-        </button>
-        <button type="button" id="export" className="tool" onClick={exportLibrary}>
-          <Download size={17} /> Скачать копию
-        </button>
-        <button type="button" id="theme" className="tool" onClick={toggleTheme}>
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-          {theme === 'dark' ? 'Дневной зал' : 'Ночной зал'}
-        </button>
-        <button type="button" id="contacts" className="tool contact-tool" onClick={() => S().set({ dialog: { kind: 'contacts' } })}>
-          <Send size={17} /> Контакты разработчика
-        </button>
-      </div>
     </nav>
   );
 }
 
-function ViewItem({ id, icon: Icon, label, count, active, droppable }: {
+function ViewItem({ id, icon: Icon, label, count, active, droppable, dot }: {
   id: string;
   icon: LucideIcon;
   label: string;
-  count: number;
+  count?: number;
+  dot?: string;
   active: boolean;
   droppable?: boolean;
 }) {
@@ -74,6 +60,7 @@ function ViewItem({ id, icon: Icon, label, count, active, droppable }: {
   return (
     <li
       ref={drop.setNodeRef}
+      id={`view-${id}`}
       className={cls('view-item', active && 'active', hot && 'drop-target')}
       role="button"
       tabIndex={0}
@@ -83,7 +70,8 @@ function ViewItem({ id, icon: Icon, label, count, active, droppable }: {
     >
       <Icon size={18} aria-hidden />
       <span className="label">{label}</span>
-      <span className="count">{count}</span>
+      {count !== undefined && <span className="count">{count}</span>}
+      {dot && <span className="view-dot" title={dot} aria-label={dot} />}
     </li>
   );
 }

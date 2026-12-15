@@ -7,6 +7,7 @@ import {
   Archive, Bookmark, BookOpen, ChevronDown, ChevronRight, Ellipsis, ExternalLink, Pencil, Plus, RotateCcw,
   Trash2, X,
 } from 'lucide-react';
+import { SettingsView } from './Settings';
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   host, INBOX, linkCount, titleOf, type Book, type Link, type Section,
@@ -37,6 +38,7 @@ export function Stacks() {
   const movingCases = useDrag((s) => s.kind === 'case');
   const q = query.trim().toLowerCase();
   if (view === 'trash' && !q) return <TrashView />;
+  if (view === 'settings' && !q) return <SettingsView />;
 
   const filtered = Boolean(q);
   const cases = [];

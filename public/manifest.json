@@ -1,15 +1,20 @@
 {
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyFvPcspeWvSsgPHOpHiUVkqIOceGOJ4OrLUotf2snOIgrPq28WsMNUXg0MZGBgoJWVLlHf7mE6fQtcGMWre79k2vEexb2v/KT9jJKk5p0Fi6O4x3yqqaQ6n4mw8gFPeU9vy0h/HGwU08CKv9XEXC4NA+TzOLHuckQjwtSoWunLiEUQAEGHnHwNfPBMPTY8A2Z1CWiCXNPbZKH2XKoSl0AlWQpRvP5iCc+gXEIOL4HGYl3dkbuAeo/Kt/0L/OAcVLL1RIjY8+oyFB9FdG3q4WGYdJpYYue58+lckqlLP8RTEOx2uAFFO1gIdynlb1/SvwiFMIOPKr/7LkfovbOVpjPwIDAQAB",
-  "name": "Полки",
+  "name": "Полки — менеджер вкладок",
+  "short_name": "Полки",
   "version": "2.0.1",
-  "description": "Домашняя библиотека вкладок: шкафы, книги, поиск и перетаскивание. Замена OneTab, данные остаются в браузере.",
+  "description": "Менеджер вкладок: сохраняйте вкладки в шкафы и книги, ищите и перетаскивайте. Замена OneTab без аккаунта, с резервными копиями.",
   "homepage_url": "https://github.com/XcenaX/polki",
   "permissions": [
     "tabs",
     "storage",
     "favicon",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "downloads"
   ],
   "background": {
     "service_worker": "background.js",

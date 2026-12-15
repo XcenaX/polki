@@ -1,5 +1,6 @@
 // Сохранение из всплывающего окна идёт здесь: само окно может закрыться раньше, чем закроются вкладки.
 import { INBOX, isSavable, makeBook, makeLink } from './lib/model';
+import { backupIfDue, writeBackup } from './lib/backup';
 import { loadLibrary, openLibrary, rememberBook, saveLibrary } from './lib/storage';
 
 interface StashMessage {
@@ -47,11 +48,26 @@ async function stash(message: StashMessage) {
 }
 
 // Сразу после установки открываем библиотеку: там встречает мини-гайд.
+// При обновлении расширения сначала делаем резервную копию: именно обновления чаще всего теряют данные.
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') void openLibrary();
+  if (reason === 'update') void writeBackup('update');
 });
 
+// Резервные копии по расписанию: будильник раз в час проверяет, не пора ли.
+chrome.alarms.create('backup', { periodInMinutes: 60, delayInMinutes: 1 });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'backup') void backupIfDue();
+});
+chrome.runtime.onStartup.addListener(() => void backupIfDue());
+// Для отладки и тестов: polkiBackup.backupIfDue() в консоли фонового скрипта.
+(globalThis as Record<string, unknown>).polkiBackup = { backupIfDue, writeBackup };
+
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  if (message?.type === 'backup-now') {
+    writeBackup('manual').then(reply, (error: unknown) => reply({ ok: false, error: String(error) }));
+    return true;
+  }
   if (message?.type !== 'stash') return false;
   stash(message as StashMessage).then(reply, (error: unknown) => reply({ error: String((error as Error)?.message ?? error) }));
   return true;

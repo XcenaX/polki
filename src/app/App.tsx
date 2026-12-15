@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { linkCount } from '../lib/model';
 import { newBook, setDesk } from './actions';
 import { Desk } from './Desk';
+import { BackupNudge, backupActive, useBackup } from './Backup';
 import { Guide, PinOffer } from './Guide';
 import { Dialogs } from './Dialogs';
 import { DndProvider } from './dnd';
@@ -30,7 +31,7 @@ export function App() {
         <Sidebar />
         <main className="hall">
           <Topbar openCount={openCount} />
-          <PinOffer />
+          <Nudges />
           <div className="stacks" id="stacks">
             <Stacks />
           </div>
@@ -43,6 +44,13 @@ export function App() {
       <Toast />
     </DndProvider>
   );
+}
+
+// Одно напоминание за раз: сначала резервные копии (важнее), потом закрепление вкладки.
+function Nudges() {
+  const backup = useBackup();
+  const dismissed = useStore((s) => s.backupNudgeDismissed);
+  return !backupActive(backup) && !dismissed ? <BackupNudge /> : <PinOffer />;
 }
 
 function Topbar({ openCount }: { openCount: number }) {
@@ -64,6 +72,10 @@ function Topbar({ openCount }: { openCount: number }) {
     icon = '🗃️';
     title = 'Архив';
     sub = 'Удалённое за последние 30 дней — можно вернуть на полку';
+  } else if (view === 'settings') {
+    icon = '⚙️';
+    title = 'Настройки';
+    sub = 'Резервные копии, импорт, оформление и связь с разработчиком';
   }
 
   return (

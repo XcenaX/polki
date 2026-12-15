@@ -54,6 +54,11 @@ try {
     await app.key('Enter');
     await sleep(300);
   };
+  // инструменты живут на экране «Настройки»
+  const tool = async (sel) => {
+    await app.click(q('#view-settings'));
+    await app.click(q(sel));
+  };
   const choices = () => app.eval(`[...document.querySelectorAll('.chooser [cmdk-item]')].map((n) => n.textContent)`);
 
   // ---------- первый запуск: гайд и закрепление вкладки ----------
@@ -69,11 +74,17 @@ try {
     expect(await app.eval(`Boolean(document.querySelector('.guide'))`), false);
   });
   await check('«Как пользоваться» reopens it, «Начать» on the last step closes it', async () => {
-    await app.click(q('#guide'));
+    await tool('#guide');
     for (let i = 0; i < 3; i++) await app.click(q('#guide-next'));
     const last = await app.eval(`document.querySelector('#guide-next').textContent`);
     await app.click(q('#guide-next'));
     expect([last, await app.eval(`Boolean(document.querySelector('.guide'))`)], ['Начать', false]);
+  });
+  await check('backup reminder comes first; «Не сейчас» hides it and shows the pin offer', async () => {
+    const shown = await app.eval(`Boolean(document.querySelector('.backup-nudge'))`);
+    const dot = await app.eval(`Boolean(document.querySelector('#view-settings .view-dot'))`);
+    await app.click(q('#backup-later'));
+    expect([shown, dot, await app.eval(`Boolean(document.querySelector('.backup-nudge'))`)], [true, true, false]);
   });
   await check('offer to pin the library tab, pinning works', async () => {
     const offered = await app.eval(`Boolean(document.querySelector('.pin-offer'))`);
@@ -83,11 +94,12 @@ try {
     expect([offered, pinned, await app.eval(`Boolean(document.querySelector('.pin-offer'))`)], [true, true, false]);
   });
   await check('«Контакты разработчика» shows Telegram @XcenaX and the repo', async () => {
-    await app.click(q('#contacts'));
-    const card = await app.eval(`[document.querySelector('.contacts h2')?.textContent, document.querySelector('#contact-telegram')?.href, document.querySelector('#contact-telegram')?.target, document.querySelector('#contact-repo')?.href]`);
+    await tool('#contacts');
+    const card = await app.eval(`[document.querySelector('.contacts h2')?.textContent, document.querySelector('#contact-telegram')?.href, document.querySelector('#contact-telegram')?.target, document.querySelector('#contact-repo')?.href, document.querySelector('#contact-boosty')?.href]`);
     await app.shot('t00-contacts.png');
     await app.key('Escape');
-    expect(card, ['Контакты разработчика', 'https://t.me/XcenaX', '_blank', 'https://github.com/XcenaX/polki']);
+    await app.click(q('#view-all'));
+    expect(card, ['Контакты разработчика', 'https://t.me/XcenaX', '_blank', 'https://github.com/XcenaX/polki', 'https://boosty.to/xcenax']);
   });
   await check('no brand subtitle under the logo', async () => expect(await app.eval(`document.querySelector('.brand').textContent.trim()`), 'Полки'));
 
@@ -258,7 +270,7 @@ try {
     expect([pinned, ribbon], [true, true]);
   });
   await check('sidebar has no Закладки and Пылятся, archive is called Архив', async () =>
-    expect(await app.eval(`[...document.querySelectorAll('.view-item .label')].map((n) => n.textContent)`), ['Вся библиотека', 'Архив']));
+    expect(await app.eval(`[...document.querySelectorAll('.view-item .label')].map((n) => n.textContent)`), ['Вся библиотека', 'Архив', 'Настройки']));
   await check('drag a book onto Архив archives it, undo returns it', async () => {
     await app.drag(`${bookEl('Фильмы')}.querySelector('.cover-meta')`, viewItem('Архив'));
     const archived = !(await lib()).groups.some((g) => g.id === 'g4') && (await lib()).trash.length === 1;
@@ -537,7 +549,7 @@ try {
 
   // ---------- открыть всё, пыль, тема ----------
   await check('open all asks first when more than 15', async () => {
-    await app.click(q('#import'));
+    await tool('#import');
     await app.type(Array.from({ length: 16 }, (_, i) => `${b.site}m${i} | M${i}`).join('\n'));
     await app.click(byText('.dialog button', 'Добавить'));
     const count = async () => (await b.targets()).filter((t) => t.type === 'page').length;
@@ -559,7 +571,7 @@ try {
   });
   await check('theme switch persists after reload', async () => {
     const before = await app.eval(`document.documentElement.dataset.theme`);
-    await app.click(q('#theme'));
+    await tool('#theme');
     const now = await app.eval(`document.documentElement.dataset.theme`);
     await app.send('Page.reload');
     await sleep(1200);
@@ -573,21 +585,21 @@ try {
   // ---------- копия и импорт ----------
   let backup;
   await check('download a copy', async () => {
-    await app.click(q('#export'));
+    await tool('#export');
     await sleep(1000);
     backup = path.join(b.downloads, fs.readdirSync(b.downloads)[0]);
     expect(JSON.parse(fs.readFileSync(backup, 'utf8')).groups.length, (await lib()).groups.length);
   });
   await check('import OneTab text, javascript: dropped', async () => {
     const n = (await lib()).groups.length;
-    await app.click(q('#import'));
+    await tool('#import');
     await app.type('https://a.example.com/ | A | with bar\nhttps://b.example.com/ | B\n\njavascript:alert(1) | bad\n\nhttps://c.example.com/ | C');
     await app.click(byText('.dialog button', 'Добавить'));
     const l = await lib();
     expect([l.groups.length - n, l.groups[0].links.map((x) => x.title)], [2, ['A | with bar', 'B']]);
   });
   const chooseFile = async (file) => {
-    await app.click(q('#import'));
+    await tool('#import');
     const { root } = await app.send('DOM.getDocument', { depth: -1, pierce: true });
     const { nodeId } = await app.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#file' });
     await app.send('DOM.setFileInputFiles', { nodeId, files: [file] });
@@ -613,6 +625,7 @@ try {
   await check('second library tab follows changes', async () => {
     const second = await b.open(appUrl);
     await app.front();
+    await app.click(q('#view-all'));
     await app.click(`${bookEl('Отчёты 2026')}.querySelector('.title')`);
     await app.key('a', { ctrl: true });
     await app.type('Синхро');

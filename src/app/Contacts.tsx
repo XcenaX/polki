@@ -1,11 +1,12 @@
 // Карточка «Контакты разработчика»: Telegram и исходный код.
 // Форкам достаточно поменять DEVELOPER ниже.
 import * as Dialog from '@radix-ui/react-dialog';
-import { GitBranch, Send } from 'lucide-react';
+import { GitBranch, Heart, Send } from 'lucide-react';
 
 export const DEVELOPER = {
   telegram: 'XcenaX',
   repo: 'https://github.com/XcenaX/polki',
+  boosty: 'https://boosty.to/xcenax',
 };
 
 export function ContactsCard({ close }: { close: () => void }) {
@@ -24,6 +25,9 @@ export function ContactsCard({ close }: { close: () => void }) {
       </a>
       <a id="contact-repo" className="btn contact-repo" href={DEVELOPER.repo} target="_blank" rel="noopener noreferrer" onClick={close}>
         <GitBranch size={17} /> Исходный код и предложения на GitHub
+      </a>
+      <a id="contact-boosty" className="btn contact-repo" href={DEVELOPER.boosty} target="_blank" rel="noopener noreferrer" onClick={close}>
+        <Heart size={17} /> Поддержать на Boosty
       </a>
     </div>
   );

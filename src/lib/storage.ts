@@ -38,13 +38,14 @@ export interface Prefs {
   guideSeen?: boolean;
   pinLibrary?: boolean;
   pinDismissed?: boolean;
+  backupNudgeDismissed?: boolean;
   popupSection?: string;
   popupBook?: string;
   popupClose?: boolean;
 }
 
 export async function getPrefs(): Promise<Prefs> {
-  return (await chrome.storage.local.get(['theme', 'deskOpen', 'recent', 'guideSeen', 'pinLibrary', 'pinDismissed', 'popupClose'])) as Prefs;
+  return (await chrome.storage.local.get(['theme', 'deskOpen', 'recent', 'guideSeen', 'pinLibrary', 'pinDismissed', 'backupNudgeDismissed', 'popupClose'])) as Prefs;
 }
 
 // Недавние книги — первыми в списках «Куда поставить?».

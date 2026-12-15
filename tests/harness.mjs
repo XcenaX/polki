@@ -20,14 +20,26 @@ const CHROME = [
 ].find((p) => p && fs.existsSync(p));
 if (!CHROME) throw new Error('Chrome not found: set CHROME_PATH');
 
-export async function start({ extensionSource, seed, width = 1440, height = 2400 }) {
+export async function start({ extensionSource, seed, width = 1440, height = 2400, grant = [] }) {
   const work = fs.mkdtempSync(path.join(HERE, 'run-'));
   const ext = path.join(work, 'ext');
   const profile = path.join(work, 'profile');
   const downloads = path.join(work, 'downloads');
   fs.mkdirSync(downloads);
+  // Папка загрузок задаётся настройкой профиля, как у обычного пользователя:
+  // так сохраняются имена файлов и подпапки, которые просит расширение.
+  fs.mkdirSync(path.join(profile, 'Default'), { recursive: true });
+  fs.writeFileSync(path.join(profile, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: downloads, prompt_for_download: false, directory_upgrade: true } }));
   fs.cpSync(extensionSource, ext, { recursive: true });
   if (seed) fs.writeFileSync(path.join(ext, 'seed.json'), JSON.stringify(seed));
+  // Необязательные разрешения в тестах выдаём сразу: нажать системный диалог в безголовом Chrome нельзя.
+  if (grant.length) {
+    const mf = path.join(ext, 'manifest.json');
+    const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+    m.permissions = [...new Set([...(m.permissions ?? []), ...grant])];
+    m.optional_permissions = (m.optional_permissions ?? []).filter((p) => !grant.includes(p));
+    fs.writeFileSync(mf, JSON.stringify(m));
+  }
 
   const server = http.createServer((req, res) => {
     const name = decodeURIComponent(req.url.slice(1)) || 'home';
@@ -202,7 +214,6 @@ export async function start({ extensionSource, seed, width = 1440, height = 2400
       return page;
     }
 
-    await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
     return { send, targets, attach, decorate, open, stop, errors, site, extId, downloads };
   } catch (error) {
     await stop();

@@ -18,7 +18,7 @@ const shot = async (page, name) => {
   console.log('docs/' + name);
 };
 
-const b = await start({ extensionSource: dist, seed, width: 1440, height: 900 });
+const b = await start({ extensionSource: dist, seed, width: 1440, height: 900, grant: ['downloads'] });
 try {
   for (const title of ['Чек-лист релиза', 'Письмо от бухгалтерии', 'Билеты Алматы — Тбилиси']) {
     await b.open(b.site + encodeURIComponent(title));
@@ -28,15 +28,23 @@ try {
   await sleep(1200);
   // первый запуск: закрыть мини-гайд и полосу «Закрепить вкладку»
   await app.click(`document.querySelector('#guide-skip')`);
+  // копии включены и свежие: ни напоминания, ни жёлтой точки на снимках
+  await app.eval("chrome.runtime.sendMessage({ type: 'backup-now' })");
+  await sleep(1500);
   await app.click(`document.querySelector('#pin-later')`);
-  if ((await app.eval('document.documentElement.dataset.theme')) !== 'dark') await app.click(`document.querySelector('#theme')`);
+  const theme = async () => {
+    await app.click(`document.querySelector('#view-settings')`);
+    await app.click(`document.querySelector('#theme')`);
+    await app.click(`document.querySelector('#view-all')`);
+  };
+  if ((await app.eval('document.documentElement.dataset.theme')) !== 'dark') await theme();
   await app.click(`document.querySelector('#toggle-desk')`);
   await sleep(500);
   await app.mouse('mouseMoved', 1, 1, { button: 'none' });
   await shot(app, 'screenshot-night.png');
 
   await app.click(`document.querySelector('#close-desk')`);
-  await app.click(`document.querySelector('#theme')`);
+  await theme();
   await sleep(500);
   await app.eval(`document.getElementById('stacks').scrollTo({ top: 0 })`);
   await app.mouse('mouseMoved', 1, 1, { button: 'none' });
@@ -49,7 +57,7 @@ try {
   await app.key('Escape');
 
   // Окно кнопки на панели — в ночном зале.
-  await app.click(`document.querySelector('#theme')`);
+  await theme();
   await app.eval('chrome.action.openPopup()');
   let target;
   for (let i = 0; i < 40 && !target; i++) {

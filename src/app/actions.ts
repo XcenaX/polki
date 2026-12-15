@@ -391,6 +391,7 @@ export function importText(text: string) {
     S().notify('Ссылок в тексте не нашлось');
     return;
   }
+  if (S().view === 'settings' || S().view === 'trash') S().set({ view: 'all' });
   S().update((lib) => lib.groups.unshift(...books), `Добавлено книг: ${books.length}`);
 }
 

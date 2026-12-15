@@ -13,13 +13,14 @@ export interface TabInfo {
   window: number;
 }
 
-// view: 'all' | 'trash' (архив) | id раздела
+// view: 'all' | 'trash' (архив) | 'settings' | id раздела
 export type DialogState =
   | { kind: 'book'; bookId?: string; sectionId?: string }
   | { kind: 'section'; sectionId?: string }
   | { kind: 'link'; bookId: string; linkId: string }
   | { kind: 'import' }
   | { kind: 'contacts' }
+  | { kind: 'backup' }
   | { kind: 'delete-section'; sectionId: string }
   | { kind: 'place'; tabs: TabInfo[] }
   | { kind: 'pick-tabs'; bookId: string }
@@ -46,6 +47,7 @@ export interface Store {
   guide: boolean;
   ownPinned: boolean | null;
   pinDismissed: boolean;
+  backupNudgeDismissed: boolean;
   theme: 'light' | 'dark';
   update: (mutate: (lib: Library) => void, message?: string) => void;
   replace: (lib: Library) => void;
@@ -69,6 +71,7 @@ export const useStore = create<Store>()((set, get) => ({
   guide: false,
   ownPinned: null,
   pinDismissed: false,
+  backupNudgeDismissed: false,
   theme: 'dark',
 
   // Любое изменение библиотеки идёт здесь. immer копирует только изменённые книги и шкафы,

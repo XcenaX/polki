@@ -7,3 +7,7 @@ public/seed.json
 *.zip
 release/
 tests/stress-*.png
+
+# исследования — только локально
+research_notes/
+reports/

@@ -25,7 +25,7 @@ const fonts = `
   @font-face { font-family: Inter; font-weight: 100 900; src: url(${asset('inter-latin-wght')}) format('woff2'); }`;
 const icon = `data:image/png;base64,${fs.readFileSync(path.join(dist, 'icons', '128.png')).toString('base64')}`;
 
-const b = await start({ extensionSource: dist, seed, width: 1280, height: 800 });
+const b = await start({ extensionSource: dist, seed, width: 1280, height: 800, grant: ['downloads'] });
 const size = async (page, width, height) => {
   await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await sleep(300);
@@ -57,8 +57,16 @@ try {
   await app.front();
   await sleep(1200);
   await app.click(`document.querySelector('#guide-skip')`);
+  // копии включены и свежие: ни напоминания, ни жёлтой точки на снимках
+  await app.eval("chrome.runtime.sendMessage({ type: 'backup-now' })");
+  await sleep(1500);
   await app.click(`document.querySelector('#pin-later')`);
-  if ((await app.eval('document.documentElement.dataset.theme')) !== 'dark') await app.click(`document.querySelector('#theme')`);
+  const theme = async () => {
+    await app.click(`document.querySelector('#view-settings')`);
+    await app.click(`document.querySelector('#theme')`);
+    await app.click(`document.querySelector('#view-all')`);
+  };
+  if ((await app.eval('document.documentElement.dataset.theme')) !== 'dark') await theme();
   const still = async () => {
     await app.eval('document.activeElement?.blur()');
     await app.mouse('mouseMoved', 1, 1, { button: 'none' });
@@ -81,7 +89,7 @@ try {
   await app.click(`document.querySelector('#close-desk')`);
 
   // 3. Дневной зал, шкаф «Учёба»
-  await app.click(`document.querySelector('#theme')`);
+  await theme();
   await app.click(`[...document.querySelectorAll('.drawer')].find((d) => d.textContent.includes('Учёба'))`);
   await sleep(400);
   await still();
@@ -94,7 +102,7 @@ try {
   await sleep(400);
   await save(app, 'screenshot-4-search.png', 1280, 800);
   await app.key('Escape');
-  await app.click(`document.querySelector('#theme')`);
+  await theme();
 
   // 5. Окно кнопки на панели — в рамке с подписью (активна обычная вкладка, чтобы её можно было сохранить)
   await sites[0].front();
