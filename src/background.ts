@@ -1,5 +1,5 @@
 // Сохранение из всплывающего окна идёт здесь: само окно может закрыться раньше, чем закроются вкладки.
-import { INBOX, isSavable, makeBook, makeLink } from './lib/model';
+import { INBOX, isSavable, makeBook, makeLink, uid } from './lib/model';
 import { backupIfDue, writeBackup } from './lib/backup';
 import { loadLibrary, openLibrary, rememberBook, saveLibrary } from './lib/storage';
 
@@ -8,6 +8,7 @@ interface StashMessage {
   windowId: number;
   sectionId: string;
   bookId?: string;
+  newShelf?: { name: string; icon: string; color: string }; // совет ИИ: создать шкаф
   onlyActive: boolean;
   close: boolean;
 }
@@ -28,6 +29,12 @@ async function stash(message: StashMessage) {
     book.links.push(...fresh);
     book.touched = Date.now();
     added = fresh.length;
+  } else if (message.newShelf) {
+    const sectionId = uid();
+    lib.sections.push({ id: sectionId, name: message.newShelf.name, icon: message.newShelf.icon, color: message.newShelf.color, collapsed: false });
+    const created = makeBook(sectionId, links);
+    lib.groups.push(created);
+    target = created.id;
   } else {
     const sectionId = lib.sections.some((s) => s.id === message.sectionId) ? message.sectionId : INBOX;
     const created = makeBook(sectionId, links);

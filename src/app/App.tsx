@@ -4,6 +4,7 @@ import { linkCount } from '../lib/model';
 import { newBook, setDesk } from './actions';
 import { Desk } from './Desk';
 import { BackupNudge, backupActive, useBackup } from './Backup';
+import { AiBusy } from './AiPanels';
 import { Guide, PinOffer } from './Guide';
 import { Dialogs } from './Dialogs';
 import { DndProvider } from './dnd';
@@ -42,6 +43,7 @@ export function App() {
       <Palette />
       <Guide />
       <Toast />
+      <AiBusy />
     </DndProvider>
   );
 }

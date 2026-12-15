@@ -1,5 +1,7 @@
 import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
+import type { ModelKey } from '../lib/ai/engine';
+import type { Plan } from '../lib/ai/plan';
 import { emptyLibrary, type Library } from '../lib/model';
 import { saveLibrary } from '../lib/storage';
 
@@ -21,10 +23,24 @@ export type DialogState =
   | { kind: 'import' }
   | { kind: 'contacts' }
   | { kind: 'backup' }
+  | { kind: 'ai' }
+  | { kind: 'ai-plan'; plan: Plan; source: AiPlanSource; items: Record<string, { title: string; url: string }> }
   | { kind: 'delete-section'; sectionId: string }
   | { kind: 'place'; tabs: TabInfo[] }
   | { kind: 'pick-tabs'; bookId: string }
   | { kind: 'confirm'; title: string; text: string; confirm: string; danger?: boolean; action: () => void };
+
+export type AiPlanSource = 'inbox' | 'tabs';
+
+// ИИ-раскладка: какая модель выбрана, скачана ли, идёт ли загрузка (0..1) или работа.
+export interface AiState {
+  model: ModelKey;
+  ready: boolean;
+  progress: number | null;
+  busy: string | null;
+  suggest: boolean;
+  error: string | null;
+}
 
 export interface Toast {
   id: number;
@@ -49,6 +65,7 @@ export interface Store {
   pinDismissed: boolean;
   backupNudgeDismissed: boolean;
   theme: 'light' | 'dark';
+  ai: AiState;
   update: (mutate: (lib: Library) => void, message?: string) => void;
   replace: (lib: Library) => void;
   undoLast: () => void;
@@ -73,6 +90,7 @@ export const useStore = create<Store>()((set, get) => ({
   pinDismissed: false,
   backupNudgeDismissed: false,
   theme: 'dark',
+  ai: { model: 'small', ready: false, progress: null, busy: null, suggest: true, error: null },
 
   // Любое изменение библиотеки идёт здесь. immer копирует только изменённые книги и шкафы,
   // остальные остаются теми же объектами — и React не перерисовывает их. С сообщением можно отменить.

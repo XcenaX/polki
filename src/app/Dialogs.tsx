@@ -5,6 +5,7 @@ import {
   askDeleteSection, currentSection, deleteSection, importText, removeBook, restoreFile, saveBook, saveLink, saveSection,
 } from './actions';
 import { S, useStore, type DialogState } from './store';
+import { AiForm, AiPlanForm } from './AiPanels';
 import { BackupForm } from './Backup';
 import { ContactsCard } from './Contacts';
 import { PickTabsForm, PlaceForm } from './Pickers';
@@ -17,7 +18,7 @@ export function Dialogs() {
     <Dialog.Root open={Boolean(dialog)} onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="dialog" aria-describedby={undefined}>
+        <Dialog.Content className={dialog?.kind === 'ai-plan' ? 'dialog wide' : 'dialog'} aria-describedby={undefined}>
           {dialog && <Body key={JSON.stringify({ ...dialog, action: undefined })} dialog={dialog} close={close} />}
         </Dialog.Content>
       </Dialog.Portal>
@@ -39,6 +40,10 @@ function Body({ dialog, close }: { dialog: DialogState; close: () => void }) {
       return <ContactsCard close={close} />;
     case 'backup':
       return <BackupForm close={close} />;
+    case 'ai':
+      return <AiForm close={close} />;
+    case 'ai-plan':
+      return <AiPlanForm plan={dialog.plan} source={dialog.source} items={dialog.items} close={close} />;
     case 'delete-section':
       return <DeleteSectionForm sectionId={dialog.sectionId} close={close} />;
     case 'place':

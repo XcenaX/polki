@@ -6,7 +6,8 @@ import './popup.css';
 import { ArrowLeft, BookmarkPlus, Layers, Library as LibraryIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BookChooser } from '../app/BookChooser';
+import { BookChooser, type NewShelf } from '../app/BookChooser';
+import type { Suggestion } from '../lib/ai/suggest';
 import { Favicon, plural, TABS } from '../app/ui';
 import { isSavable, type Library } from '../lib/model';
 import { getPrefs, loadLibrary, openLibrary, setPrefs } from '../lib/storage';
@@ -37,14 +38,30 @@ function Popup() {
       setLib(loaded);
     })();
   }, []);
+  // Подсказка ИИ для одной вкладки: модель уже скачана в библиотеке, здесь считаем только эту вкладку.
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  useEffect(() => {
+    if (mode !== 'one' || !current || !lib) return;
+    let alive = true;
+    void (async () => {
+      const prefs = await getPrefs();
+      if (prefs.aiSuggest === false) return;
+      const { suggestPlaces } = await import('../lib/ai/suggest');
+      const found = await suggestPlaces(lib, 'small', current.title, current.url).catch(() => []);
+      if (alive) setSuggestions(found);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [mode, current, lib]);
   if (!lib) return null;
 
   const chosen = mode === 'one' ? (current ? [current] : []) : windowPages;
 
-  const save = async (bookId: string, sectionId: string) => {
+  const save = async (bookId: string, sectionId: string, newShelf?: NewShelf) => {
     await setPrefs({ popupClose: close });
     const win = await chrome.windows.getCurrent();
-    const result = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId, bookId: bookId || undefined, onlyActive: mode === 'one', close });
+    const result = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId, bookId: bookId || undefined, newShelf, onlyActive: mode === 'one', close });
     setMode(null);
     if (result?.error) setStatus({ text: `Не получилось: ${result.error}`, ok: false });
     else if (!result?.saved) setStatus({ text: 'Нечего сохранять: служебные и закреплённые вкладки не берутся', ok: false });
@@ -66,7 +83,7 @@ function Popup() {
           <span>{chosen.length === 1 ? chosen[0].title : plural(chosen.length, TABS)}</span>
         </div>
         <div className="chooser">
-          <BookChooser lib={lib} recent={recent} urls={new Set(chosen.map((p) => p.url))} onChoose={(bookId, sectionId) => void save(bookId, sectionId)} />
+          <BookChooser lib={lib} recent={recent} urls={new Set(chosen.map((p) => p.url))} suggestions={mode === 'one' ? suggestions : []} onChoose={(bookId, sectionId) => void save(bookId, sectionId)} onCreate={(shelf) => void save('', '', shelf)} />
         </div>
         <label className="check">
           <input id="close" type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />

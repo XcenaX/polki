@@ -4,7 +4,7 @@ import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
-  Archive, Bookmark, BookOpen, ChevronDown, ChevronRight, Ellipsis, ExternalLink, Pencil, Plus, RotateCcw,
+  Archive, Sparkles, Bookmark, BookOpen, ChevronDown, ChevronRight, Ellipsis, ExternalLink, Pencil, Plus, RotateCcw,
   Trash2, X,
 } from 'lucide-react';
 import { SettingsView } from './Settings';
@@ -179,6 +179,11 @@ function CaseMenu({ section, collapsed, single }: { section: Section; collapsed:
           {!single && (
             <Menu.Item className="menu-item" onSelect={() => go(section.id)}>
               <BookOpen size={15} /> Показать только этот шкаф
+            </Menu.Item>
+          )}
+          {section.id === INBOX && (
+            <Menu.Item id="ai-sort-menu" className="menu-item" onSelect={() => (S().ai.ready ? void import('./ai').then((m) => m.sortInbox()) : S().set({ dialog: { kind: 'ai' } }))}>
+              <Sparkles size={15} /> Разложить по полкам с ИИ
             </Menu.Item>
           )}
           {section.id !== INBOX && (

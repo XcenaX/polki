@@ -3,8 +3,10 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
 import { Check, Layers, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { host, titleOf } from '../lib/model';
-import { addTabs, type TabInfo } from './actions';
+import type { Suggestion } from '../lib/ai/suggest';
+import { addTabs, addTabsToNewShelf, type TabInfo } from './actions';
 import { BookChooser } from './BookChooser';
 import { useStore } from './store';
 import { Favicon, plural, TABS, wordsFilter } from './ui';
@@ -23,6 +25,16 @@ const Hint = () => <p className="chooser-hint">↑ ↓ выбрать · Enter �
 export function PlaceForm({ tabs, close }: { tabs: TabInfo[]; close: () => void }) {
   const lib = useStore((s) => s.lib);
   const recent = useStore((s) => s.recent);
+  const ready = useStore((s) => s.ai.ready && s.ai.suggest);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  useEffect(() => {
+    if (!ready || tabs.length !== 1) return;
+    let alive = true;
+    void import('./ai').then((m) => m.suggestFor(tabs[0].title, tabs[0].url)).then((s) => alive && setSuggestions(s), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [ready, tabs]);
   return (
     <div className="chooser">
       <Dialog.Title>Куда поставить?</Dialog.Title>
@@ -34,6 +46,11 @@ export function PlaceForm({ tabs, close }: { tabs: TabInfo[]; close: () => void 
         lib={lib}
         recent={recent}
         urls={new Set(tabs.map((t) => t.url))}
+        suggestions={suggestions}
+        onCreate={(shelf) => {
+          close();
+          addTabsToNewShelf(tabs, shelf);
+        }}
         onChoose={(bookId, sectionId) => {
           close();
           addTabs(tabs, bookId, undefined, sectionId);

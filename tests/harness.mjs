@@ -20,7 +20,7 @@ const CHROME = [
 ].find((p) => p && fs.existsSync(p));
 if (!CHROME) throw new Error('Chrome not found: set CHROME_PATH');
 
-export async function start({ extensionSource, seed, width = 1440, height = 2400, grant = [] }) {
+export async function start({ extensionSource, seed, width = 1440, height = 2400, grant = [], models }) {
   const work = fs.mkdtempSync(path.join(HERE, 'run-'));
   const ext = path.join(work, 'ext');
   const profile = path.join(work, 'profile');
@@ -33,6 +33,8 @@ export async function start({ extensionSource, seed, width = 1440, height = 2400
   fs.cpSync(extensionSource, ext, { recursive: true });
   if (seed) fs.writeFileSync(path.join(ext, 'seed.json'), JSON.stringify(seed));
   // Необязательные разрешения в тестах выдаём сразу: нажать системный диалог в безголовом Chrome нельзя.
+  // Модель ИИ кладём прямо в расширение, чтобы тесты не качали её из сети (tests/models, см. tests/ai.mjs).
+  if (models) fs.cpSync(models, path.join(ext, 'models'), { recursive: true });
   if (grant.length) {
     const mf = path.join(ext, 'manifest.json');
     const m = JSON.parse(fs.readFileSync(mf, 'utf8'));

@@ -1,10 +1,11 @@
 // Экран «Настройки»: всё служебное в одном месте, крупными карточками действий.
-import { CircleHelp, Download, Heart, Moon, Pin, Send, ShieldAlert, ShieldCheck, Sun, Upload, type LucideIcon } from 'lucide-react';
+import { CircleHelp, Download, Heart, Sparkles, Moon, Pin, Send, ShieldAlert, ShieldCheck, Sun, Upload, type LucideIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { isFresh } from '../lib/backup';
 import { exportLibrary, pinLibraryTab, toggleTheme } from './actions';
 import { backupActive, useBackup, type BackupStatus } from './Backup';
 import { DEVELOPER } from './Contacts';
+import { MODELS } from '../lib/ai/engine';
 import { S, useStore } from './store';
 import { agoPhrase, cls } from './ui';
 
@@ -24,6 +25,7 @@ export function SettingsView() {
   const theme = useStore((s) => s.theme);
   const pinned = useStore((s) => s.ownPinned);
   const backup = useBackup();
+  const ai = useStore((s) => s.ai);
   const warn = backupWarn(backup);
   return (
     <div className="settings" id="settings">
@@ -40,6 +42,17 @@ export function SettingsView() {
         />
         <Card id="export" icon={Download} color="#3f6fb5" title="Скачать копию" text="Вся библиотека одним файлом — чтобы перенести на другой компьютер" onClick={exportLibrary} />
         <Card id="import" icon={Upload} color="#7a5bb0" title="Импорт" text="Из OneTab, списка ссылок или файла копии" onClick={() => S().set({ dialog: { kind: 'import' } })} />
+      </Group>
+      <Group title="Умная раскладка">
+        <Card
+          id="ai"
+          icon={Sparkles}
+          color="#b8913c"
+          title="ИИ раскладывает вкладки"
+          text={ai.progress !== null ? `Скачиваю модель… ${Math.round(ai.progress * 100)}%` : ai.ready ? `Модель готова. Разложить «Неразобранное» по полкам` : `Модель не скачана. Скачать ${MODELS[ai.model].size} МБ и разложить вкладки по шкафам`}
+          wide
+          onClick={() => S().set({ dialog: { kind: 'ai' } })}
+        />
       </Group>
       <Group title="Оформление">
         <Card

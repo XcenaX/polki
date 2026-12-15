@@ -6,6 +6,11 @@ const here = (file: string) => fileURLToPath(new URL(file, import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    // Только процессор (wasm), без WebGPU: пакет меньше вдвое, а для маленькой модели разницы нет.
+    // Движок ONNX (.wasm) Vite кладёт в assets/: код из сети магазин не разрешает.
+    alias: { 'onnxruntime-web/webgpu': here('node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs') },
+  },
   base: './',
   build: {
     outDir: 'dist',

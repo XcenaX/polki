@@ -607,3 +607,72 @@ kbd { font: 600 11.5px/1 var(--sans); padding: 4px 6px; border-radius: 6px; bord
 .setting-dot { position: absolute; top: 16px; right: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
 .backup-form .backup-status { margin-top: -6px; font-weight: 600; color: var(--ok); }
 .backup-form .backup-status.error { color: var(--danger); }
+
+/* ---------- умная раскладка (ИИ) ---------- */
+.meter { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brass-dark), var(--brass-light)); transition: width .3s ease; }
+.ai-busy {
+  position: fixed; left: 50%; bottom: 82px; z-index: 79; translate: -50% 0; display: grid; grid-template-columns: auto 1fr; align-items: center;
+  gap: 6px 10px; width: min(380px, 90vw); padding: 12px 16px; border-radius: 12px; background: #21170f; color: #f6ecd9; font-weight: 550;
+  border: 1px solid rgba(201, 162, 76, .55); box-shadow: 0 16px 36px rgba(0, 0, 0, .5); animation: rise .2s ease-out;
+}
+.ai-busy svg { color: var(--brass-light); }
+.ai-busy .meter { grid-column: 1 / -1; background: rgba(246, 236, 217, .15); }
+.ai-models { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ai-model {
+  display: grid; gap: 2px; justify-items: start; padding: 12px 14px; border-radius: 12px; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--paper-line); background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink);
+}
+.ai-model strong { font: 700 16px var(--serif); }
+.ai-model span { font-size: 12.5px; font-weight: 700; color: var(--brass-dark); }
+.ai-model small { font-size: 12.5px; color: var(--ink-muted); line-height: 1.35; }
+.ai-model.on { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); background: color-mix(in srgb, var(--brass) 12%, transparent); }
+.ai-model:disabled { cursor: default; opacity: .7; }
+.ai-progress { display: grid; gap: 8px; font-size: 13.5px; color: var(--ink-soft); }
+.ai-status { margin: 0; font-size: 13.5px; font-weight: 600; }
+.ai-status.ok { color: var(--ok); }
+.ai-status.error { color: var(--danger); }
+.ai-form .ai-delete { justify-self: start; color: var(--ink-soft); opacity: 1; }
+.ai-form .ai-delete:hover { color: var(--danger); }
+.ai-plan input[type=checkbox], .guide input[type=checkbox], .ai-form input[type=checkbox] { accent-color: var(--brass); width: 16px; height: 16px; }
+input.plan-book-name::placeholder { color: var(--ink-soft); opacity: .85; }
+.dialog.wide { width: min(760px, 94vw); }
+.plan-list { display: grid; gap: 12px; max-height: 52vh; overflow-y: auto; padding-right: 4px; }
+.plan-shelf { border-radius: 12px; border: 1px solid var(--paper-line); border-left: 5px solid var(--c); background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.plan-shelf.off { opacity: .5; }
+.plan-shelf header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.plan-icon { font-size: 20px; }
+.plan-name { flex: 1; min-width: 0; font: 700 17px var(--serif); color: var(--ink); }
+input.plan-name, input.plan-book-name { border: 1px solid transparent; border-radius: 7px; padding: 3px 7px; background: transparent; }
+input.plan-name:hover, input.plan-book-name:hover { border-color: var(--paper-line); }
+input.plan-name:focus, input.plan-book-name:focus { outline: none; border-color: var(--brass); background: var(--field); }
+.plan-badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: 99px; color: var(--ink-muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.plan-badge.new { color: var(--brass-dark); background: color-mix(in srgb, var(--brass) 18%, transparent); }
+.plan-shelf > ul { list-style: none; margin: 0; padding: 0 12px 10px 30px; display: grid; gap: 2px; }
+.plan-book.off { opacity: .45; }
+.plan-book-row { display: flex; align-items: center; gap: 6px; }
+.plan-expand { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-muted); cursor: pointer; }
+.plan-expand:hover { background: var(--hover); }
+.plan-book-name { flex: 1; min-width: 0; font-size: 14px; color: var(--ink); }
+span.plan-book-name { padding: 3px 7px; color: var(--ink-soft); font-style: italic; }
+.plan-count { min-width: 26px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.plan-links { list-style: none; margin: 2px 0 6px 52px; padding: 0; display: grid; gap: 3px; }
+.plan-links li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); min-width: 0; }
+.plan-links span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-rest { margin: 0; font-size: 13px; }
+.guide-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.guide-choice {
+  display: grid; gap: 4px; justify-items: start; align-content: start; padding: 14px; border-radius: 14px; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--paper-line); background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink);
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.guide-choice:hover { transform: translateY(-2px); border-color: var(--brass); box-shadow: 0 10px 22px var(--shadow); }
+.guide-choice { position: relative; }
+.guide-choice.on { border-color: var(--brass); box-shadow: inset 0 0 0 1.5px var(--brass); background: color-mix(in srgb, var(--brass) 13%, transparent); }
+.guide-check { position: absolute; top: 12px; right: 12px; color: var(--paper-line); }
+.guide-choice.on .guide-check { color: var(--brass-dark); }
+.guide-choice-art { font-size: 26px; }
+.guide-choice strong { font: 700 16px var(--serif); }
+.guide-choice small { font-size: 12.5px; line-height: 1.4; color: var(--ink-muted); }
+.chooser .ai-hint [cmdk-group-heading] { color: var(--brass-dark); }
+.ai-spark { color: var(--brass); flex: none; }

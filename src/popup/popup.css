@@ -75,3 +75,5 @@ button, input { font: inherit; color: inherit; }
 .chooser .shelf-group [cmdk-group-heading]::after { background: linear-gradient(90deg, var(--brass), transparent); }
 .chooser .shelf-group [cmdk-item] { padding-left: 24px; }
 .cmd-hint { margin: 6px 8px 8px; font-size: 12px; color: var(--muted); text-align: center; }
+.chooser .ai-hint [cmdk-group-heading] { color: #c9a24c; }
+.ai-spark { color: #c9a24c; flex: none; }

@@ -1,12 +1,15 @@
-// Мини-гайд для тех, кто только поставил расширение. Открывается сам при первом запуске,
-// потом — кнопкой «Как пользоваться» в каталоге.
+// Мини-гайд для тех, кто только поставил расширение: что это и как перенести открытые вкладки.
+// Открывается сам при первом запуске, потом — карточкой «Как пользоваться» в настройках.
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Pin } from 'lucide-react';
+import { Check, CircleCheck, Pin } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { setPrefs } from '../lib/storage';
+import { MODELS } from '../lib/ai/engine';
+import { isSavable } from '../lib/model';
 import { pinLibraryTab } from './actions';
+import { importOpenTabs, sortOpenTabs } from './ai';
 import { S, useStore } from './store';
-import { cls } from './ui';
+import { cls, plural, TABS } from './ui';
 
 // Есть ли значок «Полок» на панели Chrome (API есть не во всех версиях).
 function useOnToolbar() {
@@ -29,6 +32,8 @@ export function Guide() {
   const ownPinned = useStore((s) => s.ownPinned);
   const onToolbar = useOnToolbar();
   const [step, setStep] = useState(0);
+  // Выбор на втором слайде: по умолчанию ничего не скачиваем, а если модель уже есть — раскладывает ИИ.
+  const [way, setWay] = useState<'inbox' | 'ai' | null>(null);
   useEffect(() => {
     if (open) setStep(0);
   }, [open]);
@@ -38,75 +43,74 @@ export function Guide() {
     void setPrefs({ guideSeen: true });
   };
 
+  const tabs = useStore((s) => s.openTabs);
+  const ai = useStore((s) => s.ai);
+  const own = chrome.runtime.getURL('');
+  const count = new Set(tabs.filter((t) => isSavable(t.url) && !t.url.startsWith(own)).map((t) => t.url)).size;
+  const choice = way ?? (ai.ready ? 'ai' : 'inbox');
+  const finish = (then?: () => void) => {
+    close();
+    then?.();
+  };
+
   const steps: Step[] = [
     {
       art: '📚',
-      title: 'Добро пожаловать в «Полки»',
+      title: '«Полки» — дом для ваших вкладок',
       body: (
         <>
-          <p>Здесь вкладки хранятся как книги в домашней библиотеке.</p>
-          <ul className="guide-list">
-            <li><b>Шкаф</b> — раздел: «Работа», «Учёба», «Отпуск».</li>
-            <li><b>Книга</b> — группа вкладок на полке шкафа.</li>
-            <li><b>Оглавление</b> — ссылки внутри книги. Щёлкните, чтобы открыть.</li>
-          </ul>
-        </>
-      ),
-    },
-    {
-      art: '🗂️',
-      title: 'Как поставить вкладку на полку',
-      body: (
-        <>
-          <ul className="guide-list">
-            <li><b>Значок «Полок» на панели Chrome</b> — сохранить текущую вкладку или всё окно.</li>
-            <li><b>«Стол»</b> справа вверху — там лежат все открытые вкладки. Щёлкните по вкладке и выберите книгу или просто перетащите её на полку.</li>
-          </ul>
+          <p>Создавайте шкафы, например «Работа», «Учёба», «Отпуск», и расставляйте в них вкладки книгами. Нужное всегда найдётся поиском.</p>
           {onToolbar === true ? (
-            <p className="guide-ok"><Check size={15} /> Значок уже закреплён на панели.</p>
+            <p className="guide-ok"><Check size={15} /> Значок «Полок» на панели Chrome: им сохраняют вкладку в один щелчок.</p>
           ) : (
             <p className="guide-tip">
-              Значка не видно? Нажмите <b>🧩</b> справа от адресной строки и закрепите «Полки» кнопкой <b>📌</b>.
+              Закрепите значок: нажмите <b>🧩</b> справа от адресной строки и <b>📌</b> у «Полок». Им сохраняют вкладку в один щелчок.
             </p>
+          )}
+          {ownPinned === false && (
+            <div className="guide-pin">
+              <p>И закрепите эту вкладку, чтобы библиотека не закрылась случайно.</p>
+              <button type="button" id="guide-pin" className="btn brass small" onClick={() => void pinLibraryTab()}>
+                <Pin size={15} /> Закрепить вкладку
+              </button>
+            </div>
           )}
         </>
       ),
     },
     {
-      art: '✋',
-      title: 'Всё переставляется',
-      body: (
-        <ul className="guide-list">
-          <li>Перетаскивайте <b>книги</b> между полками и <b>ссылки</b> между книгами.</li>
-          <li><b>Шкафы</b> двигаются за латунную табличку или в каталоге слева.</li>
-          <li>Ненужное перетащите на <b>«Архив»</b>: там оно хранится 30 дней, его можно вернуть. Любое действие можно отменить.</li>
-        </ul>
-      ),
-    },
-    {
-      art: '⌨️',
-      title: 'Быстрый поиск',
-      body: (
+      art: '🗂️',
+      title: count ? 'Перенесём ваши вкладки?' : 'Всё готово',
+      body: count ? (
         <>
-          <ul className="guide-list">
-            <li><kbd>/</kbd> — искать на полках по названиям, адресам и заметкам.</li>
-            <li><kbd>Ctrl K</kbd> — мгновенно перейти к любой книге, ссылке или действию.</li>
-          </ul>
-          {ownPinned === false ? (
-            <div className="guide-pin">
-              <p>Закрепите вкладку «Полок», чтобы библиотека всегда была под рукой и не закрылась случайно.</p>
-              <button type="button" id="guide-pin" className="btn brass small" onClick={() => void pinLibraryTab()}>
-                <Pin size={15} /> Закрепить вкладку
-              </button>
-            </div>
-          ) : ownPinned ? (
-            <p className="guide-ok"><Check size={15} /> Вкладка «Полок» закреплена.</p>
-          ) : null}
+          <p>Сейчас открыто {plural(count, TABS)}. {count === 1 ? 'Её можно сразу поставить на полку.' : 'Их можно сразу поставить на полки.'}</p>
+          <div className="guide-choices" role="radiogroup" aria-label="Как перенести вкладки">
+            <button type="button" id="guide-import" role="radio" aria-checked={choice === 'inbox'} className={cls('guide-choice', choice === 'inbox' && 'on')} onClick={() => setWay('inbox')}>
+              <CircleCheck size={18} className="guide-check" aria-hidden />
+              <span className="guide-choice-art" aria-hidden>📥</span>
+              <strong>Всё в «Неразобранное»</strong>
+              <small>Быстро, а разложите потом сами</small>
+            </button>
+            <button type="button" id="guide-ai" role="radio" aria-checked={choice === 'ai'} className={cls('guide-choice ai', choice === 'ai' && 'on')} onClick={() => setWay('ai')}>
+              <CircleCheck size={18} className="guide-check" aria-hidden />
+              <span className="guide-choice-art" aria-hidden>✨</span>
+              <strong>Разложит ИИ</strong>
+              <small>{ai.ready ? 'Модель уже скачана' : `Скачает модель (${MODELS[ai.model].size} МБ) и сам создаст шкафы`}. Всё считается у вас, вкладки никуда не уходят</small>
+            </button>
+          </div>
         </>
+      ) : (
+        <p>Открытых вкладок пока нет. Сохраняйте их значком «Полок» на панели Chrome или со «Стола» справа вверху.</p>
       ),
     },
   ];
   const last = step === steps.length - 1;
+  const next = () => {
+    if (!last) setStep(step + 1);
+    else if (count && choice === 'ai') finish(sortOpenTabs);
+    else if (count) finish(importOpenTabs);
+    else close();
+  };
   const current = steps[step];
 
   return (
@@ -123,15 +127,15 @@ export function Guide() {
             ))}
           </div>
           <div className="actions-row">
-            <button type="button" id="guide-next" className="btn brass" autoFocus onClick={() => (last ? close() : setStep(step + 1))}>
-              {last ? 'Начать' : 'Далее'}
+            <button type="button" id="guide-next" className="btn brass" autoFocus onClick={next}>
+              {last ? (count ? 'Продолжить' : 'Начать') : 'Далее'}
             </button>
             {step > 0 && (
               <button type="button" className="btn" onClick={() => setStep(step - 1)}>
                 Назад
               </button>
             )}
-            {!last && (
+            {(!last || count > 0) && (
               <button type="button" id="guide-skip" className="btn ghost danger-less" onClick={close}>
                 Пропустить
               </button>

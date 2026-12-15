@@ -62,23 +62,23 @@ try {
   const choices = () => app.eval(`[...document.querySelectorAll('.chooser [cmdk-item]')].map((n) => n.textContent)`);
 
   // ---------- первый запуск: гайд и закрепление вкладки ----------
-  await check('guide opens on first run', async () => expect(await app.eval(`document.querySelector('.guide h2')?.textContent`), 'Добро пожаловать в «Полки»'));
+  await check('guide opens on first run', async () => expect(await app.eval(`document.querySelector('.guide h2')?.textContent`), '«Полки» — дом для ваших вкладок'));
   await check('guide steps forward and back', async () => {
     await app.click(q('#guide-next'));
     const second = await app.eval(`document.querySelector('.guide h2').textContent`);
     await app.click(byText('.guide button', 'Назад'));
-    expect([second, await app.eval(`document.querySelector('.guide h2').textContent`)], ['Как поставить вкладку на полку', 'Добро пожаловать в «Полки»']);
+    expect([['Перенесём ваши вкладки?', 'Всё готово'].includes(second), await app.eval(`document.querySelector('.guide h2').textContent`)], [true, '«Полки» — дом для ваших вкладок']);
   });
   await check('skip closes the guide', async () => {
     await app.click(q('#guide-skip'));
     expect(await app.eval(`Boolean(document.querySelector('.guide'))`), false);
   });
-  await check('«Как пользоваться» reopens it, «Начать» on the last step closes it', async () => {
+  await check('«Как пользоваться» reopens it, the last step closes it', async () => {
     await tool('#guide');
-    for (let i = 0; i < 3; i++) await app.click(q('#guide-next'));
-    const last = await app.eval(`document.querySelector('#guide-next').textContent`);
     await app.click(q('#guide-next'));
-    expect([last, await app.eval(`Boolean(document.querySelector('.guide'))`)], ['Начать', false]);
+    const last = await app.eval(`document.querySelector('#guide-next').textContent`);
+    await app.click(q(last === 'Начать' ? '#guide-next' : '#guide-skip'));
+    expect([['Начать', 'Продолжить'].includes(last), await app.eval(`Boolean(document.querySelector('.guide'))`)], [true, false]);
   });
   await check('backup reminder comes first; «Не сейчас» hides it and shows the pin offer', async () => {
     const shown = await app.eval(`Boolean(document.querySelector('.backup-nudge'))`);

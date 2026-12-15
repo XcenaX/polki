@@ -74,6 +74,18 @@ export async function pinLibraryTab() {
 
 // ---------- ссылки и вкладки ----------
 
+// Совет ИИ «создать шкаф»: новый шкаф с книгой из этих вкладок, одним действием.
+export function addTabsToNewShelf(tabs: TabInfo[], shelf: { name: string; icon: string; color: string }) {
+  const id = uid();
+  const book = makeBook(id, tabs.map((t) => makeLink(t.url, t.title)));
+  S().update((lib) => {
+    lib.sections.push({ id, name: shelf.name, icon: shelf.icon, color: shelf.color, collapsed: false });
+    lib.groups.push(book);
+  }, `Шкаф «${shelf.name}» поставлен, вкладки — в новой книге`);
+  remember(book.id);
+  S().set({ flash: book.id });
+}
+
 export function addTabs(tabs: TabInfo[], bookId: string, beforeLinkId?: string, sectionId = currentSection()) {
   const book = bookOf(S().lib, bookId);
   const fresh = tabs.filter((t) => !book?.links.some((l) => l.url === t.url));

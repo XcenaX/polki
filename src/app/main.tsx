@@ -20,6 +20,7 @@ useStore.setState({
   guide: !prefs.guideSeen,
   pinDismissed: Boolean(prefs.pinDismissed),
   backupNudgeDismissed: Boolean(prefs.backupNudgeDismissed),
+  ai: { model: 'small', ready: false, progress: null, busy: null, suggest: prefs.aiSuggest !== false, error: null },
 });
 
 // Закреплена ли вкладка самой библиотеки — для предложения её закрепить.
@@ -39,3 +40,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 createRoot(document.getElementById('root')!).render(<App />);
+// Скачана ли модель ИИ — узнаём после первого кадра, чтобы не задерживать запуск.
+void import('./ai').then((m) => {
+  void m.refreshAi();
+  useStore.subscribe((s, prev) => s.lib !== prev.lib && m.scheduleIndex());
+});
+// Для отладки и тестов: window.polkiAi в консоли страницы библиотеки.
+(window as unknown as Record<string, unknown>).polkiAi = () => import('./ai');

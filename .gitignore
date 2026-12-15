@@ -11,3 +11,5 @@ tests/stress-*.png
 # исследования — только локально
 research_notes/
 reports/
+video/
+tests/models/
