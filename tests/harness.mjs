@@ -77,7 +77,7 @@ export async function start({ extensionSource, seed, width = 1440, height = 2400
       const id = ++nextId;
       waiting.set(id, { resolve, reject, method });
       child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
-      setTimeout(() => waiting.has(id) && (waiting.delete(id), reject(new Error(`${method}: timeout`))), 10000);
+      setTimeout(() => waiting.has(id) && (waiting.delete(id), reject(new Error(`${method}: timeout`))), Number(process.env.CDP_TIMEOUT) || 10000);
     });
 
     const errors = [];

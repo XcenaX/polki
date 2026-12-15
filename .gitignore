@@ -6,3 +6,4 @@ tests/*.png
 public/seed.json
 *.zip
 release/
+tests/stress-*.png

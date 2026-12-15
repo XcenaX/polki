@@ -529,3 +529,33 @@ kbd { font: 600 11.5px/1 var(--sans); padding: 4px 6px; border-radius: 6px; bord
 }
 .chooser .shelf-group [cmdk-group-heading]::after { background: linear-gradient(90deg, var(--brass), transparent); }
 .chooser .shelf-group [cmdk-item] { padding-left: 24px; }
+
+/* ---------- контакты разработчика ---------- */
+.contact-tool { color: var(--brass-light) !important; font-weight: 600; }
+.contact-tool:hover { background: rgba(240, 213, 144, .1) !important; }
+.contacts { display: grid; gap: 14px; }
+.contacts-art img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+.contacts h2 { margin: 0; }
+.contacts .muted { line-height: 1.55; }
+.contacts .btn { text-decoration: none; justify-content: flex-start; height: 46px; }
+.contact-main .handle { margin-left: auto; opacity: .75; font-weight: 700; }
+.contacts .contact-repo { color: var(--ink); }
+
+/* ---------- большие библиотеки ---------- */
+.book { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.book.preview { content-visibility: visible; }
+.shelf-placeholder { box-sizing: border-box; }
+.cmd-hint { margin: 6px 10px 10px; font-size: 12.5px; color: var(--ink-muted); text-align: center; }
+
+/* ---------- табличка шкафа: щелчок сворачивает ---------- */
+.plaque { cursor: pointer; padding-right: 14px; }
+.plaque.movable { cursor: pointer; }
+.plaque:hover { filter: brightness(1.06); }
+.plaque::after { display: none; }
+.plaque-caret { flex: none; margin-left: 2px; opacity: .65; transition: rotate .2s; }
+.case.collapsed .plaque-caret { rotate: -90deg; }
+.case-head .case-menu { color: var(--muted); }
+.case-head .case-menu:hover { color: var(--text); }
+.choice-list { display: grid; gap: 8px; }
+.choice-list .btn { justify-content: center; }
+.small-note { font-size: 12.5px; }

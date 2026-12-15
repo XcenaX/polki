@@ -8,7 +8,8 @@
   "permissions": [
     "tabs",
     "storage",
-    "favicon"
+    "favicon",
+    "unlimitedStorage"
   ],
   "background": {
     "service_worker": "background.js",

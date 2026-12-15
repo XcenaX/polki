@@ -1,5 +1,5 @@
 // Зал библиотеки: шкафы (разделы) с полками, на полках книги, в книгах оглавление.
-import { useDndContext, useDroppable } from '@dnd-kit/core';
+import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import * as Menu from '@radix-ui/react-dropdown-menu';
@@ -7,15 +7,17 @@ import {
   Archive, Bookmark, BookOpen, ChevronDown, ChevronRight, Ellipsis, ExternalLink, Pencil, Plus, RotateCcw,
   Trash2, X,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
-  host, linkCount, titleOf, type Book, type Link, type Section,
+  host, INBOX, linkCount, titleOf, type Book, type Link, type Section,
 } from '../lib/model';
 import {
-  emptyTrash, go, newBook, openBook, openLink, pickTabs, pinBook, purge, removeBook, removeLink, renameBook,
+  askDeleteSection, emptyTrash, go, newBook, openBook, openLink, pickTabs, pinBook, purge, removeBook, removeLink, renameBook,
   restore, sectionName, toggleSection,
 } from './actions';
-import { did, parse, safeRect, safeVertical } from './dnd';
+import { did, safeRect, safeVertical } from './dnd';
+import { carryingInto, insertingBefore, useDrag } from './dragState';
+import { useNearViewport } from './near';
 import { S, useStore } from './store';
 import { agoPhrase, BOOKS, cls, Favicon, formatDate, IconButton, InlineEdit, LINKS, plural } from './ui';
 
@@ -30,9 +32,9 @@ function matchLinks(book: Book, q: string): Link[] | null {
 export function Stacks() {
   const lib = useStore((s) => s.lib);
   const view = useStore((s) => s.view);
-  const query = useStore((s) => s.query);
-  const { active } = useDndContext();
-  const movingCases = Boolean(active && parse(active.id).kind === 'case');
+  // Поиск догоняет ввод: печатать можно без задержек даже в огромной библиотеке.
+  const query = useDeferredValue(useStore((s) => s.query));
+  const movingCases = useDrag((s) => s.kind === 'case');
   const q = query.trim().toLowerCase();
   if (view === 'trash' && !q) return <TrashView />;
 
@@ -56,8 +58,8 @@ export function Stacks() {
   const movable = view === 'all' && !q;
   return (
     <SortableContext items={cases.map((c) => did('case', c.section.id))} strategy={safeVertical}>
-      {cases.map(({ section, own, items }) => (
-        <Case key={section.id} section={section} own={own} items={items} movable={movable} slot={!filtered} folded={movingCases} />
+      {cases.map(({ section, own, items }, index) => (
+        <Case key={section.id} section={section} own={own} items={items} movable={movable} slot={!filtered} folded={movingCases} eager={index < 2} />
       ))}
     </SortableContext>
   );
@@ -73,8 +75,12 @@ function Empty({ icon, title, text }: { icon: string; title: string; text: strin
   );
 }
 
-function Case({ section, own, items, movable, slot, folded }: {
+// Высоты полок, которые уже видели, — чтобы заглушка не прыгала.
+const shelfHeights = new Map<string, number>();
+
+function Case({ section, own, items, movable, slot, folded, eager }: {
   folded: boolean;
+  eager: boolean;
   section: Section;
   own: Book[];
   items: { book: Book; links: Link[] }[];
@@ -85,45 +91,60 @@ function Case({ section, own, items, movable, slot, folded }: {
   const query = useStore((s) => s.query);
   const sortable = useSortable({ id: did('case', section.id), data: { kind: 'case', section }, disabled: !movable });
   const collapsed = folded || (section.collapsed && !query.trim());
+  // Шкафы далеко за краем экрана не рисуются: вместо полки — заглушка той же высоты.
+  const [nearRef, near] = useNearViewport(eager);
+  const flashHere = useStore((s) => Boolean(s.flash) && s.lib.groups.find((g) => g.id === s.flash)?.sectionId === section.id);
+  const live = near || flashHere;
+  const shelf = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (live && shelf.current) shelfHeights.set(section.id, shelf.current.offsetHeight);
+  });
+  const { setNodeRef: setCaseRef } = sortable;
+  const caseRef = useCallback((el: HTMLElement | null) => {
+    setCaseRef(el);
+    nearRef(el);
+  }, [setCaseRef, nearRef]);
+  const estimate = Math.ceil((items.length + (slot ? 1 : 0)) / 3) * 348 + 70;
   const style = {
     transform: CSS.Translate.toString(sortable.transform),
     transition: sortable.transition,
     '--c': section.color,
   } as CSSProperties;
   return (
-    <section ref={sortable.setNodeRef} style={style} className={cls('case', collapsed && 'collapsed', sortable.isDragging && 'ghost')} data-case={section.id}>
+    <section ref={caseRef} style={style} className={cls('case', collapsed && 'collapsed', sortable.isDragging && 'ghost')} data-case={section.id}>
       <div className="case-head">
-        <IconButton
-          icon={collapsed ? ChevronRight : ChevronDown}
-          label={collapsed ? 'Развернуть шкаф' : 'Свернуть шкаф'}
-          className="fold"
-          size={18}
-          onClick={() => toggleSection(section.id)}
-        />
         <div
           className={cls('plaque', movable && 'movable')}
-          title={movable ? 'Потяните табличку, чтобы переставить шкаф' : undefined}
+          title={(collapsed ? 'Нажмите, чтобы развернуть шкаф' : 'Нажмите, чтобы свернуть шкаф') + (movable ? ' · потяните, чтобы переставить' : '')}
           {...sortable.attributes}
           {...sortable.listeners}
+          aria-expanded={!collapsed}
+          onClick={() => !folded && toggleSection(section.id)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') toggleSection(section.id);
+            sortable.listeners?.onKeyDown?.(e);
+          }}
         >
           <span className="emoji-chip">{section.icon}</span>
-          <h2 onClick={() => view !== section.id && go(section.id)}>{section.name}</h2>
+          <h2>{section.name}</h2>
+          <ChevronDown className="plaque-caret" size={17} aria-hidden />
         </div>
         <span className="case-meta">
           {plural(own.length, BOOKS)} · {plural(linkCount(own), LINKS)}
         </span>
         <span className="spacer" />
-        <IconButton icon={Pencil} label="Изменить шкаф" className="quiet" onClick={() => S().set({ dialog: { kind: 'section', sectionId: section.id } })} />
         <button type="button" className="btn ghost small" onClick={() => newBook(section.id)}>
           <Plus size={16} /> Книга
         </button>
+        <CaseMenu section={section} collapsed={collapsed} single={view === section.id} />
       </div>
-      {!collapsed && (
-        <div className="shelf">
+      {!collapsed && !live && <div className="shelf shelf-placeholder" style={{ height: shelfHeights.get(section.id) ?? estimate }} />}
+      {!collapsed && live && (
+        <div className="shelf" ref={shelf}>
           <SortableContext items={items.map((x) => did('book', x.book.id))} strategy={safeRect}>
             <div className="shelf-grid">
-              {items.map(({ book, links }) => (
-                <BookCard key={book.id} book={book} links={links} />
+              {items.map(({ book, links }, index) => (
+                <BookCard key={book.id} book={book} links={links} eager={index < 9} />
               ))}
               {slot && <NewBookSlot section={section} />}
             </div>
@@ -134,10 +155,48 @@ function Case({ section, own, items, movable, slot, folded }: {
   );
 }
 
+function CaseMenu({ section, collapsed, single }: { section: Section; collapsed: boolean; single: boolean }) {
+  return (
+    <Menu.Root modal={false}>
+      <Menu.Trigger asChild>
+        <button type="button" className="icon-btn case-menu" title="Действия со шкафом" aria-label="Действия со шкафом">
+          <Ellipsis size={18} aria-hidden />
+        </button>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="menu" align="end" sideOffset={6} onCloseAutoFocus={(e) => e.preventDefault()}>
+          <Menu.Item className="menu-item" onSelect={() => S().set({ dialog: { kind: 'section', sectionId: section.id } })}>
+            <Pencil size={15} /> Название, значок, цвет…
+          </Menu.Item>
+          <Menu.Item className="menu-item" onSelect={() => newBook(section.id)}>
+            <Plus size={15} /> Новая книга
+          </Menu.Item>
+          <Menu.Item className="menu-item" onSelect={() => toggleSection(section.id)}>
+            {collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />} {collapsed ? 'Развернуть' : 'Свернуть'}
+          </Menu.Item>
+          {!single && (
+            <Menu.Item className="menu-item" onSelect={() => go(section.id)}>
+              <BookOpen size={15} /> Показать только этот шкаф
+            </Menu.Item>
+          )}
+          {section.id !== INBOX && (
+            <>
+              <Menu.Separator className="menu-sep" />
+              <Menu.Item className="menu-item danger" onSelect={() => askDeleteSection(section.id)}>
+                <Trash2 size={15} /> Убрать шкаф…
+              </Menu.Item>
+            </>
+          )}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
 function NewBookSlot({ section }: { section: Section }) {
   const drop = useDroppable({ id: did('new', section.id) });
-  const { active } = useDndContext();
-  const hot = drop.isOver && active && parse(active.id).kind !== 'case';
+  const notCase = useDrag((s) => s.kind !== 'case');
+  const hot = drop.isOver && notCase;
   return (
     <button ref={drop.setNodeRef} type="button" className={cls('book-slot', hot && 'drop-target')} onClick={() => newBook(section.id)}>
       <Plus size={26} />
@@ -147,15 +206,15 @@ function NewBookSlot({ section }: { section: Section }) {
   );
 }
 
-function BookCard({ book, links }: { book: Book; links: Link[] }) {
-  const flash = useStore((s) => s.flash);
-  const query = useStore((s) => s.query);
+const BookCard = memo(function BookCard({ book, links, eager }: { book: Book; links: Link[]; eager: boolean }) {
+  const flash = useStore((s) => s.flash === book.id);
+  const searching = useStore((s) => Boolean(s.query.trim()));
   const [editing, setEditing] = useState(false);
   const sortable = useSortable({ id: did('book', book.id), data: { kind: 'book', book }, disabled: editing });
   const drop = useDroppable({ id: did('pages', book.id), data: { kind: 'pages', bookId: book.id } });
-  const { active, over } = useDndContext();
-  const carrying = active && ['link', 'tab'].includes(parse(active.id).kind);
-  const overHere = carrying && over && (over.id === did('pages', book.id) || over.data.current?.bookId === book.id);
+  const overHere = useDrag((s) => carryingInto(s, book.id));
+  // Оглавление рисуем только у книг рядом с экраном: на полке может стоять сотня книг.
+  const [nearRef, near] = useNearViewport(eager);
   const node = useRef<HTMLElement | null>(null);
   const { setNodeRef } = sortable;
   const setDropRef = drop.setNodeRef;
@@ -164,16 +223,17 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
       node.current = el;
       setNodeRef(el);
       setDropRef(el);
+      nearRef(el);
     },
-    [setNodeRef, setDropRef],
+    [setNodeRef, setDropRef, nearRef],
   );
 
   useEffect(() => {
-    if (flash !== book.id || !node.current) return;
+    if (!flash || !node.current) return;
     node.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
     const timer = setTimeout(() => S().set({ flash: '' }), 1800);
     return () => clearTimeout(timer);
-  }, [flash, book.id]);
+  }, [flash]);
 
   const style = {
     transform: CSS.Translate.toString(sortable.transform),
@@ -192,7 +252,7 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
         !book.links.length && 'is-empty',
         sortable.isDragging && 'ghost',
         overHere && 'drop-target',
-        flash === book.id && 'flash',
+        flash && 'flash',
       )}
     >
       {book.pinned && <span className="ribbon" aria-hidden />}
@@ -212,7 +272,7 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
           </h3>
         )}
         <div className="cover-meta">
-          {query.trim() && links.length !== book.links.length
+          {searching && links.length !== book.links.length
             ? `найдено ${links.length} из ${book.links.length}`
             : plural(book.links.length, LINKS)}
         </div>
@@ -233,8 +293,8 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
 
       <SortableContext items={links.map((l) => did('link', l.id))} strategy={safeVertical}>
         <ol className="toc">
-          {links.map((link) => (
-            <Entry key={link.id} book={book} link={link} />
+          {(near || flash) && links.map((link) => (
+            <Entry key={link.id} bookId={book.id} link={link} />
           ))}
           {!book.links.length && (
             <li className="toc-empty">
@@ -254,7 +314,7 @@ function BookCard({ book, links }: { book: Book; links: Link[] }) {
       </footer>
     </article>
   );
-}
+});
 
 function BookMenu({ book }: { book: Book }) {
   return (
@@ -288,14 +348,12 @@ function BookMenu({ book }: { book: Book }) {
   );
 }
 
-function Entry({ book, link }: { book: Book; link: Link }) {
-  const sortable = useSortable({ id: did('link', link.id), data: { kind: 'link', link, bookId: book.id } });
-  const { active, over } = useDndContext();
-  const kind = active ? parse(active.id).kind : null;
-  const foreign = kind === 'tab' || (kind === 'link' && active?.data.current?.bookId !== book.id);
-  const insert = foreign && over?.id === did('link', link.id);
+const Entry = memo(function Entry({ bookId, link }: { bookId: string; link: Link }) {
+  const linkDid = did('link', link.id);
+  const sortable = useSortable({ id: linkDid, data: { kind: 'link', link, bookId } });
+  const insert = useDrag((s) => insertingBefore(s, linkDid, bookId));
   const style = { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition };
-  const open = (background: boolean) => openLink(book.id, link, background);
+  const open = (background: boolean) => openLink(bookId, link, background);
   return (
     <li
       ref={sortable.setNodeRef}
@@ -327,12 +385,12 @@ function Entry({ book, link }: { book: Book; link: Link }) {
       </div>
       {link.note && <div className="entry-note">{link.note}</div>}
       <span className="entry-actions">
-        <IconButton icon={Pencil} label="Название и заметка" size={14} onClick={() => S().set({ dialog: { kind: 'link', bookId: book.id, linkId: link.id } })} />
-        <IconButton icon={X} label="Убрать ссылку" size={15} className="danger" onClick={() => removeLink(book.id, link.id)} />
+        <IconButton icon={Pencil} label="Название и заметка" size={14} onClick={() => S().set({ dialog: { kind: 'link', bookId, linkId: link.id } })} />
+        <IconButton icon={X} label="Убрать ссылку" size={15} className="danger" onClick={() => removeLink(bookId, link.id)} />
       </span>
     </li>
   );
-}
+});
 
 function TrashView() {
   const lib = useStore((s) => s.lib);

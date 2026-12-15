@@ -352,12 +352,34 @@ export function saveSection(data: { id?: string; name: string; icon: string; col
   go(id);
 }
 
-export function deleteSection(sectionId: string) {
-  const name = sectionName(S().lib, sectionId);
-  S().update((lib) => {
-    lib.sections = lib.sections.filter((s) => s.id !== sectionId);
-    lib.groups.forEach((g) => g.sectionId === sectionId && (g.sectionId = INBOX));
-  }, `Раздел «${name}» убран, книги переехали в «Неразобранное»`);
+// Сначала спрашиваем, что делать с книгами шкафа.
+export function askDeleteSection(sectionId: string) {
+  if (sectionId !== INBOX) S().set({ dialog: { kind: 'delete-section', sectionId } });
+}
+
+// mode: 'inbox' — книги переезжают в «Неразобранное»; 'archive' — уходят в архив вместе со шкафом.
+export function deleteSection(sectionId: string, mode: 'inbox' | 'archive' = 'inbox') {
+  if (sectionId === INBOX) return;
+  const lib0 = S().lib;
+  const name = sectionName(lib0, sectionId);
+  const books = lib0.groups.filter((g) => g.sectionId === sectionId);
+  S().update(
+    (lib) => {
+      lib.sections = lib.sections.filter((s) => s.id !== sectionId);
+      if (mode === 'archive') {
+        const now = Date.now();
+        lib.groups = lib.groups.filter((g) => g.sectionId !== sectionId);
+        for (const book of books) lib.trash.unshift({ id: uid(), deletedAt: now, book: structuredClone(book) });
+      } else {
+        lib.groups.forEach((g) => g.sectionId === sectionId && (g.sectionId = INBOX));
+      }
+    },
+    mode === 'archive' && books.length
+      ? `Шкаф «${name}» убран, книги (${books.length}) — в архиве`
+      : books.length
+        ? `Шкаф «${name}» убран, книги переехали в «Неразобранное»`
+        : `Шкаф «${name}» убран`,
+  );
   if (S().view === sectionId) S().set({ view: 'all' });
 }
 

@@ -2,11 +2,12 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COVERS, INBOX, isSafeUrl, SECTION_COLORS } from '../lib/model';
 import {
-  currentSection, deleteSection, importText, removeBook, restoreFile, saveBook, saveLink, saveSection,
+  askDeleteSection, currentSection, deleteSection, importText, removeBook, restoreFile, saveBook, saveLink, saveSection,
 } from './actions';
 import { S, useStore, type DialogState } from './store';
+import { ContactsCard } from './Contacts';
 import { PickTabsForm, PlaceForm } from './Pickers';
-import { EmojiGrid, Swatches } from './ui';
+import { BOOKS, EmojiGrid, LINKS, plural, Swatches } from './ui';
 
 export function Dialogs() {
   const dialog = useStore((s) => s.dialog);
@@ -33,6 +34,10 @@ function Body({ dialog, close }: { dialog: DialogState; close: () => void }) {
       return <LinkForm bookId={dialog.bookId} linkId={dialog.linkId} close={close} />;
     case 'import':
       return <ImportForm close={close} />;
+    case 'contacts':
+      return <ContactsCard close={close} />;
+    case 'delete-section':
+      return <DeleteSectionForm sectionId={dialog.sectionId} close={close} />;
     case 'place':
       return <PlaceForm tabs={dialog.tabs} close={close} />;
     case 'pick-tabs':
@@ -177,10 +182,7 @@ function SectionForm({ sectionId, close }: { sectionId?: string; close: () => vo
               type="button"
               id="dialog-danger"
               className="btn danger"
-              onClick={() => {
-                close();
-                deleteSection(section.id);
-              }}
+              onClick={() => askDeleteSection(section.id)}
             >
               Убрать шкаф
             </button>
@@ -224,6 +226,40 @@ function LinkForm({ bookId, linkId, close }: { bookId: string; linkId: string; c
       </label>
       <Actions submit="Готово" close={close} />
     </form>
+  );
+}
+
+function DeleteSectionForm({ sectionId, close }: { sectionId: string; close: () => void }) {
+  const lib = S().lib;
+  const section = lib.sections.find((s) => s.id === sectionId);
+  if (!section) return null;
+  const books = lib.groups.filter((g) => g.sectionId === sectionId);
+  const links = books.reduce((n, b) => n + b.links.length, 0);
+  const run = (mode: 'inbox' | 'archive') => () => {
+    close();
+    deleteSection(sectionId, mode);
+  };
+  return (
+    <div className="form delete-section">
+      <Dialog.Title>Убрать шкаф «{section.name}»?</Dialog.Title>
+      <p className="muted">
+        {books.length ? `В нём ${plural(books.length, BOOKS)} и ${plural(links, LINKS)}. Что сделать с книгами?` : 'Шкаф пустой.'}
+      </p>
+      <div className="choice-list">
+        {books.length > 0 && (
+          <button type="button" id="delete-keep" className="btn brass" autoFocus onClick={run('inbox')}>
+            Перенести книги в «Неразобранное»
+          </button>
+        )}
+        <button type="button" id="delete-archive" className="btn danger-fill" autoFocus={!books.length} onClick={run('archive')}>
+          {books.length ? 'Убрать вместе с книгами в архив' : 'Убрать шкаф'}
+        </button>
+        <button type="button" className="btn" onClick={close}>
+          Отмена
+        </button>
+      </div>
+      <p className="muted small-note">Сразу после удаления можно нажать «Отменить», а книги из архива — вернуть в течение 30 дней.</p>
+    </div>
   );
 }
 

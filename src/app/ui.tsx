@@ -8,6 +8,13 @@ export const wordsFilter = (value: string, search: string) => {
   return search.toLowerCase().split(/\s+/).every((word) => text.includes(word)) ? 1 : 0;
 };
 
+// То же, но для своего поиска: все слова запроса должны встретиться в тексте.
+export function matcher(search: string) {
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = (text: string) => { const t = text.toLowerCase(); return words.every((w) => t.includes(w)); };
+  return Object.assign(match, { active: words.length > 0 });
+}
+
 export const cls = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
 export const faviconUrl = (url: string) =>

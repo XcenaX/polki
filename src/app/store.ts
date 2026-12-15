@@ -1,6 +1,10 @@
+import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
 import { emptyLibrary, type Library } from '../lib/model';
 import { saveLibrary } from '../lib/storage';
+
+// Без заморозки: сохранение проставляет rev прямо в объект библиотеки.
+setAutoFreeze(false);
 
 export interface TabInfo {
   tabId: number;
@@ -15,6 +19,8 @@ export type DialogState =
   | { kind: 'section'; sectionId?: string }
   | { kind: 'link'; bookId: string; linkId: string }
   | { kind: 'import' }
+  | { kind: 'contacts' }
+  | { kind: 'delete-section'; sectionId: string }
   | { kind: 'place'; tabs: TabInfo[] }
   | { kind: 'pick-tabs'; bookId: string }
   | { kind: 'confirm'; title: string; text: string; confirm: string; danger?: boolean; action: () => void };
@@ -65,11 +71,14 @@ export const useStore = create<Store>()((set, get) => ({
   pinDismissed: false,
   theme: 'dark',
 
-  // Любое изменение библиотеки идёт здесь: копия, правка, сохранение. С сообщением можно отменить.
+  // Любое изменение библиотеки идёт здесь. immer копирует только изменённые книги и шкафы,
+  // остальные остаются теми же объектами — и React не перерисовывает их. С сообщением можно отменить.
   update(mutate, message) {
     const before = get().lib;
-    const next = structuredClone(before);
-    mutate(next);
+    const next = produce(before, (draft) => {
+      mutate(draft);
+    });
+    if (next === before) return;
     set(message ? { lib: next, undo: before, toast: { id: Date.now(), text: message, undo: true } } : { lib: next });
     void saveLibrary(next);
   },

@@ -22,6 +22,7 @@ _Действует с 14 декабря 2026 года._
 - `tabs` — увидеть открытые вкладки, чтобы сохранить их, открыть сохранённые и показать «Стол».
 - `storage` — хранить библиотеку локально.
 - `favicon` — показывать значки сайтов из кэша Chrome.
+- `unlimitedStorage` — чтобы большие библиотеки (десятки тысяч вкладок) помещались в локальное хранилище. Данные всё так же остаются только у вас.
 
 ## Как удалить данные
 
@@ -42,5 +43,5 @@ _Действует с 14 декабря 2026 года._
 Polki stores the tabs you save, your shelf and book names and notes only in your browser (`chrome.storage.local`).
 The list of open tabs is read only to show it on the Desk and in the save dialog, and is not stored.
 The extension sends no data anywhere: no analytics, ads, trackers or remote code.
-Permissions: `tabs` (see, save and open tabs), `storage` (keep the library locally), `favicon` (site icons from Chrome's cache).
+Permissions: `tabs` (see, save and open tabs), `storage` (keep the library locally), `favicon` (site icons from Chrome's cache), `unlimitedStorage` (large libraries fit in local storage).
 Uninstalling the extension deletes all its data. Questions: [github.com/XcenaX/polki/issues](https://github.com/XcenaX/polki/issues).

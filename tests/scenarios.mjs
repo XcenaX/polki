@@ -82,6 +82,13 @@ try {
     const pinned = await app.eval(`chrome.tabs.getCurrent().then((t) => t.pinned)`);
     expect([offered, pinned, await app.eval(`Boolean(document.querySelector('.pin-offer'))`)], [true, true, false]);
   });
+  await check('«Контакты разработчика» shows Telegram @XcenaX and the repo', async () => {
+    await app.click(q('#contacts'));
+    const card = await app.eval(`[document.querySelector('.contacts h2')?.textContent, document.querySelector('#contact-telegram')?.href, document.querySelector('#contact-telegram')?.target, document.querySelector('#contact-repo')?.href]`);
+    await app.shot('t00-contacts.png');
+    await app.key('Escape');
+    expect(card, ['Контакты разработчика', 'https://t.me/XcenaX', '_blank', 'https://github.com/XcenaX/polki']);
+  });
   await check('no brand subtitle under the logo', async () => expect(await app.eval(`document.querySelector('.brand').textContent.trim()`), 'Полки'));
 
   // ---------- перенос данных первой версии ----------
@@ -155,9 +162,30 @@ try {
   await check('remove section moves its books to inbox, undo restores', async () => {
     await app.click(`${drawer('Досуг')}.querySelector('.drawer-edit')`);
     await app.click(q('#dialog-danger'));
+    const asked = await app.eval(`document.querySelector('.delete-section h2')?.textContent`);
+    await app.click(q('#delete-keep'));
     const moved = (await book('g4')).sectionId;
     await undo();
-    expect([moved, (await book('g4')).sectionId, (await sectionNames()).includes('Досуг')], ['inbox', 'fun', true]);
+    expect([asked, moved, (await book('g4')).sectionId, (await sectionNames()).includes('Досуг')], ['Убрать шкаф «Досуг»?', 'inbox', 'fun', true]);
+  });
+  await check('shelf menu «Убрать шкаф» can archive it with its books, undo restores', async () => {
+    await app.click(viewItem('Вся библиотека'));
+    const caseMenu = (id) => `document.querySelector('[data-case="${id}"] .case-menu')`;
+    await app.click(caseMenu('fun'));
+    await app.click(menuItem('Убрать шкаф…'));
+    await app.click(q('#delete-archive'));
+    const l = await lib();
+    const gone = [l.sections.some((s) => s.id === 'fun'), l.groups.some((g) => g.sectionId === 'fun'), l.trash.length];
+    await undo();
+    const back = await lib();
+    expect([gone, back.sections.some((s) => s.id === 'fun'), back.groups.filter((g) => g.sectionId === 'fun').length, back.trash.length], [[false, false, 2], true, 2, 0]);
+  });
+  await check('inbox shelf menu has no «Убрать шкаф»', async () => {
+    await app.click(viewItem('Вся библиотека'));
+    await app.click(`document.querySelector('[data-case="inbox"] .case-menu')`);
+    const items = await app.eval(`[...document.querySelectorAll('.menu-item')].map((n) => n.textContent.trim())`);
+    await app.key('Escape');
+    expect(items.includes('Убрать шкаф…'), false);
   });
   await check('inbox cannot be removed', async () => {
     await app.click(`${drawer('Неразобранное')}.querySelector('.drawer-edit')`);
@@ -171,18 +199,20 @@ try {
     await app.click(viewItem('Вся библиотека'));
     expect(seen, ['Кино', 'Много']);
   });
-  await check('plaque title click switches view', async () => {
-    await app.click(`${plaque('Работа')}.querySelector('h2')`);
+  await check('click on the plaque folds and unfolds the shelf, no arrow button', async () => {
+    const arrow = await app.eval(`Boolean(document.querySelector('.case-head .fold'))`);
+    await app.click(`${plaque('Досуг')}.querySelector('h2')`);
+    const hidden = await app.eval(`!document.querySelector('[data-case="fun"] .shelf')`);
+    const stored = (await lib()).sections.find((s) => s.id === 'fun').collapsed;
+    await app.click(`${plaque('Досуг')}.querySelector('h2')`);
+    expect([arrow, hidden, stored, await app.eval(`Boolean(document.querySelector('[data-case="fun"] .shelf'))`)], [false, true, true, true]);
+  });
+  await check('shelf menu «Показать только этот шкаф» opens it', async () => {
+    await app.click(`document.querySelector('[data-case="work"] .case-menu')`);
+    await app.click(menuItem('Показать только этот шкаф'));
     const title = await app.eval(`document.querySelector('.heading h1').textContent`);
     await app.click(viewItem('Вся библиотека'));
     expect(title.includes('Работа'), true);
-  });
-  await check('fold and unfold a case', async () => {
-    await app.click(`document.querySelector('[data-case="fun"] .fold')`);
-    const hidden = await app.eval(`!document.querySelector('[data-case="fun"] .shelf')`);
-    const stored = (await lib()).sections.find((s) => s.id === 'fun').collapsed;
-    await app.click(`document.querySelector('[data-case="fun"] .fold')`);
-    expect([hidden, stored, await app.eval(`Boolean(document.querySelector('[data-case="fun"] .shelf'))`)], [true, true, true]);
   });
   await check('drag drawer up in the catalog', async () => {
     await app.drag(drawer('Досуг'), drawer('Работа'));
@@ -194,7 +224,8 @@ try {
   });
   await check('drag a case by its plaque', async () => {
     await app.drag(plaque('Досуг'), plaque('Работа'), { dy: 0.5 });
-    expect((await sectionNames()).slice(0, 3), ['Неразобранное', 'Досуг', 'Работа']);
+    // после перетаскивания шкаф не должен свернуться от «щелчка»
+    expect([(await sectionNames()).slice(0, 3), (await lib()).sections.some((s) => s.collapsed)], [['Неразобранное', 'Досуг', 'Работа'], false]);
   });
 
   // ---------- книги ----------

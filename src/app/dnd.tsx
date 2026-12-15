@@ -11,6 +11,7 @@ import { titleOf, type Book, type Link, type Section } from '../lib/model';
 import {
   addTabs, bookToSection, findLink, linkToNewBook, moveBook, moveLink, moveSection, removeBook, removeLink, type TabInfo,
 } from './actions';
+import { resetDrag, useDrag } from './dragState';
 import { S } from './store';
 import { Favicon, LINKS, plural } from './ui';
 
@@ -103,12 +104,23 @@ export function DndProvider({ children }: { children: ReactNode }) {
     <DndContext
       sensors={sensors}
       collisionDetection={collision}
-      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+      measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging } }}
       autoScroll={{ threshold: { x: 0, y: 0.08 }, acceleration: 6 }}
-      onDragStart={(e) => setActive(e.active)}
-      onDragCancel={() => setActive(null)}
+      onDragStart={(e) => {
+        setActive(e.active);
+        useDrag.setState({ kind: parse(e.active.id).kind, sourceBook: (e.active.data.current?.bookId as string) ?? null });
+      }}
+      onDragOver={({ over }) => {
+        const bookId = (over?.data.current?.bookId as string | undefined) ?? null;
+        useDrag.setState({ overId: over ? String(over.id) : null, overBook: bookId });
+      }}
+      onDragCancel={() => {
+        setActive(null);
+        resetDrag();
+      }}
       onDragEnd={(e) => {
         setActive(null);
+        resetDrag();
         handleDrop(e);
       }}
     >

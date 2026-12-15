@@ -1,11 +1,12 @@
-import { useDndContext, useDroppable } from '@dnd-kit/core';
+import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Archive, CircleHelp, Download, Library, Moon, Pencil, Plus, Sun, Upload, type LucideIcon } from 'lucide-react';
+import { Archive, CircleHelp, Download, Library, Moon, Pencil, Plus, Send, Sun, Upload, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { linkCount, type Section } from '../lib/model';
 import { exportLibrary, go, toggleTheme } from './actions';
-import { did, parse, safeVertical } from './dnd';
+import { did, safeVertical } from './dnd';
+import { useDrag } from './dragState';
 import { S, useStore } from './store';
 import { cls, IconButton } from './ui';
 
@@ -51,6 +52,9 @@ export function Sidebar() {
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           {theme === 'dark' ? 'Дневной зал' : 'Ночной зал'}
         </button>
+        <button type="button" id="contacts" className="tool contact-tool" onClick={() => S().set({ dialog: { kind: 'contacts' } })}>
+          <Send size={17} /> Контакты разработчика
+        </button>
       </div>
     </nav>
   );
@@ -65,8 +69,8 @@ function ViewItem({ id, icon: Icon, label, count, active, droppable }: {
   droppable?: boolean;
 }) {
   const drop = useDroppable({ id: did('view', id), disabled: !droppable });
-  const { active: dragging } = useDndContext();
-  const hot = drop.isOver && dragging && ['book', 'link'].includes(parse(dragging.id).kind);
+  const archivable = useDrag((s) => s.kind === 'book' || s.kind === 'link');
+  const hot = drop.isOver && archivable;
   return (
     <li
       ref={drop.setNodeRef}
@@ -89,8 +93,7 @@ function Drawer({ section, count, open }: { section: Section; count: number; ope
     id: did('drawer', section.id),
     data: { kind: 'drawer', section },
   });
-  const { active } = useDndContext();
-  const carrying = active && parse(active.id).kind !== 'drawer';
+  const carrying = useDrag((s) => s.kind !== null && s.kind !== 'drawer');
   const style = { transform: CSS.Translate.toString(transform), transition, '--c': section.color } as CSSProperties;
   return (
     <li
