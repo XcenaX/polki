@@ -13,7 +13,9 @@
     "screenshots": "npm run build && node tests/screenshots.mjs dist",
     "package": "npm run build && node scripts/package.mjs",
     "store-assets": "npm run build && node tests/store-assets.mjs dist",
-    "test:stress": "npm run build && node tests/stress.mjs dist"
+    "test:stress": "npm run build && node tests/stress.mjs dist",
+    "release": "node scripts/release.mjs",
+    "cws:publish": "node scripts/cws-publish.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

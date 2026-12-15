@@ -1,0 +1,51 @@
+name: Publish to Chrome Web Store
+
+# Запускается меткой версии: npm run release → git push origin vX.Y.Z
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+
+      - name: Метка совпадает с версией в manifest.json
+        run: |
+          version=$(node -p "require('./public/manifest.json').version")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Метка $GITHUB_REF_NAME, а в manifest.json версия $version"
+            exit 1
+          fi
+
+      - name: Загрузить в Chrome Web Store и отправить на проверку
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: node scripts/cws-publish.mjs "release/polki-$VERSION.zip"
+
+      - name: Релиз на GitHub с готовым zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "release/polki-$VERSION.zip" \
+            --title "Полки $VERSION" --generate-notes

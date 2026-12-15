@@ -88,6 +88,8 @@
 
 ## Обновления
 
+Автоматически: `npm run release` — подробности и однократная настройка в [docs/publishing.md](../docs/publishing.md). Вручную:
+
 1. Поднять `version` в `public/manifest.json` (и в `package.json`).
 2. `npm run package`.
 3. В карточке → «Package» → «Upload new package» → отправить на проверку.
