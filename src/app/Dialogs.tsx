@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import { FileUp } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COVERS, INBOX, isSafeUrl, SECTION_COLORS } from '../lib/model';
 import {
@@ -192,7 +193,7 @@ function SectionForm({ sectionId, close }: { sectionId?: string; close: () => vo
               className="btn danger"
               onClick={() => askDeleteSection(section.id)}
             >
-              Убрать шкаф
+              Удалить шкаф
             </button>
           )
         }
@@ -237,43 +238,38 @@ function LinkForm({ bookId, linkId, close }: { bookId: string; linkId: string; c
   );
 }
 
+// Удаление шкафа: один вопрос. Шкаф вместе с книгами уходит в архив, вернуть можно 30 дней,
+// а сразу после удаления есть «Отменить» во всплывающей плашке.
 function DeleteSectionForm({ sectionId, close }: { sectionId: string; close: () => void }) {
   const lib = S().lib;
   const section = lib.sections.find((s) => s.id === sectionId);
   if (!section) return null;
-  const books = lib.groups.filter((g) => g.sectionId === sectionId);
-  const links = books.reduce((n, b) => n + b.links.length, 0);
-  const run = (mode: 'inbox' | 'archive') => () => {
-    close();
-    deleteSection(sectionId, mode);
-  };
+  const books = lib.groups.filter((g) => g.sectionId === sectionId).length;
   return (
-    <div className="form delete-section">
-      <Dialog.Title>Убрать шкаф «{section.name}»?</Dialog.Title>
-      <p className="muted">
-        {books.length ? `В нём ${plural(books.length, BOOKS)} и ${plural(links, LINKS)}. Что сделать с книгами?` : 'Шкаф пустой.'}
-      </p>
-      <div className="choice-list">
-        {books.length > 0 && (
-          <button type="button" id="delete-keep" className="btn brass" autoFocus onClick={run('inbox')}>
-            Перенести книги в «Неразобранное»
-          </button>
-        )}
-        <button type="button" id="delete-archive" className="btn danger-fill" autoFocus={!books.length} onClick={run('archive')}>
-          {books.length ? 'Убрать вместе с книгами в архив' : 'Убрать шкаф'}
-        </button>
-        <button type="button" className="btn" onClick={close}>
-          Отмена
-        </button>
-      </div>
-      <p className="muted small-note">Сразу после удаления можно нажать «Отменить», а книги из архива — вернуть в течение 30 дней.</p>
-    </div>
+    <form
+      className="form delete-section"
+      onSubmit={(e) => {
+        e.preventDefault();
+        close();
+        deleteSection(sectionId, 'archive');
+      }}
+    >
+      <Dialog.Title>Удалить шкаф «{section.name}»?</Dialog.Title>
+      <p className="muted">{books ? `Шкаф и ${plural(books, BOOKS)} в нём уйдут в архив. Вернуть можно в течение 30 дней.` : 'Шкаф пустой.'}</p>
+      <Actions submit="Удалить" danger close={close} />
+    </form>
   );
 }
 
 function ImportForm({ close }: { close: () => void }) {
   const [text, setText] = useState('');
+  const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const restore = (picked: File | undefined) => {
+    if (!picked) return;
+    close();
+    void restoreFile(picked);
+  };
   return (
     <form
       className="form"
@@ -287,14 +283,34 @@ function ImportForm({ close }: { close: () => void }) {
       <Dialog.Title>Импорт</Dialog.Title>
       <label className="field">
         <span>Текст из OneTab («Импорт и экспорт»)</span>
-        <textarea autoFocus rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="https://… | Название" />
+        <textarea autoFocus rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="https://… | Название" />
       </label>
-      <p className="muted">
-        Или восстановите библиотеку из файла копии:{' '}
-        <button type="button" className="link-btn" onClick={() => file.current?.click()}>
-          выбрать файл…
-        </button>
-      </p>
+      <div className="or-divider" role="separator">
+        <span>или</span>
+      </div>
+      {/* файл копии: перетащить сюда или выбрать */}
+      <button
+        type="button"
+        id="drop-file"
+        className={over ? 'dropzone over' : 'dropzone'}
+        onClick={() => file.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(false);
+          restore(e.dataTransfer.files[0]);
+        }}
+      >
+        <FileUp size={26} strokeWidth={1.7} aria-hidden />
+        <strong>Восстановить из файла копии</strong>
+        <span>Перетащите файл сюда или нажмите, чтобы выбрать · .json или .txt</span>
+      </button>
       <input
         ref={file}
         id="file"
@@ -304,9 +320,7 @@ function ImportForm({ close }: { close: () => void }) {
         onChange={(e) => {
           const picked = e.target.files?.[0];
           e.target.value = '';
-          if (!picked) return;
-          close();
-          void restoreFile(picked);
+          restore(picked);
         }}
       />
       <Actions submit="Добавить" close={close} />

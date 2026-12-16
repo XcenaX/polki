@@ -171,33 +171,34 @@ try {
     const s = (await lib()).sections.at(-1);
     expect([s.name, s.icon], ['Черновик 2', '💡']);
   });
-  await check('remove section moves its books to inbox, undo restores', async () => {
+  await check('delete section asks once, archives it with its books, undo restores', async () => {
     await app.click(`${drawer('Досуг')}.querySelector('.drawer-edit')`);
     await app.click(q('#dialog-danger'));
     const asked = await app.eval(`document.querySelector('.delete-section h2')?.textContent`);
-    await app.click(q('#delete-keep'));
-    const moved = (await book('g4')).sectionId;
+    const buttons = await app.eval(`[...document.querySelectorAll('.delete-section button')].map((n) => n.textContent.trim())`);
+    await app.click(q('.delete-section button[type=submit]'));
+    const gone = [(await sectionNames()).includes('Досуг'), (await lib()).groups.some((g) => g.id === 'g4')];
     await undo();
-    expect([asked, moved, (await book('g4')).sectionId, (await sectionNames()).includes('Досуг')], ['Убрать шкаф «Досуг»?', 'inbox', 'fun', true]);
+    expect([asked, buttons, gone, (await book('g4')).sectionId, (await sectionNames()).includes('Досуг')], ['Удалить шкаф «Досуг»?', ['Удалить', 'Отмена'], [false, false], 'fun', true]);
   });
-  await check('shelf menu «Убрать шкаф» can archive it with its books, undo restores', async () => {
+  await check('shelf menu «Удалить шкаф» archives it with its books, undo restores', async () => {
     await app.click(viewItem('Вся библиотека'));
     const caseMenu = (id) => `document.querySelector('[data-case="${id}"] .case-menu')`;
     await app.click(caseMenu('fun'));
-    await app.click(menuItem('Убрать шкаф…'));
-    await app.click(q('#delete-archive'));
+    await app.click(menuItem('Удалить шкаф'));
+    await app.click(q('.delete-section button[type=submit]'));
     const l = await lib();
     const gone = [l.sections.some((s) => s.id === 'fun'), l.groups.some((g) => g.sectionId === 'fun'), l.trash.length];
     await undo();
     const back = await lib();
     expect([gone, back.sections.some((s) => s.id === 'fun'), back.groups.filter((g) => g.sectionId === 'fun').length, back.trash.length], [[false, false, 2], true, 2, 0]);
   });
-  await check('inbox shelf menu has no «Убрать шкаф»', async () => {
+  await check('inbox shelf menu has no «Удалить шкаф»', async () => {
     await app.click(viewItem('Вся библиотека'));
     await app.click(`document.querySelector('[data-case="inbox"] .case-menu')`);
     const items = await app.eval(`[...document.querySelectorAll('.menu-item')].map((n) => n.textContent.trim())`);
     await app.key('Escape');
-    expect(items.includes('Убрать шкаф…'), false);
+    expect(items.includes('Удалить шкаф'), false);
   });
   await check('inbox cannot be removed', async () => {
     await app.click(`${drawer('Неразобранное')}.querySelector('.drawer-edit')`);

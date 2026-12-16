@@ -190,7 +190,7 @@ function CaseMenu({ section, collapsed, single }: { section: Section; collapsed:
             <>
               <Menu.Separator className="menu-sep" />
               <Menu.Item className="menu-item danger" onSelect={() => askDeleteSection(section.id)}>
-                <Trash2 size={15} /> Убрать шкаф…
+                <Trash2 size={15} /> Удалить шкаф
               </Menu.Item>
             </>
           )}
@@ -281,7 +281,7 @@ const BookCard = memo(function BookCard({ book, links, eager }: { book: Book; li
         <div className="cover-meta">
           {searching && links.length !== book.links.length
             ? `найдено ${links.length} из ${book.links.length}`
-            : plural(book.links.length, LINKS)}
+            : `${plural(book.links.length, LINKS)} · с ${formatDate(book.created)}`}
         </div>
         <div className="cover-actions">
           <IconButton
@@ -314,9 +314,8 @@ const BookCard = memo(function BookCard({ book, links, eager }: { book: Book; li
       </SortableContext>
 
       <footer className="book-foot">
-        <span>с {formatDate(book.created)}</span>
         <button type="button" className="add-slot" onClick={() => pickTabs(book.id)} onPointerDown={(e) => e.stopPropagation()}>
-          <Plus size={13} /> Добавить вкладку
+          <Plus size={15} /> Добавить вкладку
         </button>
       </footer>
     </article>
