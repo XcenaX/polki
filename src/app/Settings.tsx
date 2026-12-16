@@ -1,5 +1,5 @@
 // Экран «Настройки»: всё служебное в одном месте, крупными карточками действий.
-import { CircleHelp, Download, Heart, Sparkles, Moon, Pin, Send, ShieldAlert, ShieldCheck, Sun, Upload, type LucideIcon } from 'lucide-react';
+import { CircleHelp, Download, Sparkles, Moon, Pin, ShieldAlert, ShieldCheck, Sun, Upload, type LucideIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { isFresh } from '../lib/backup';
 import { exportLibrary, pinLibraryTab, toggleTheme } from './actions';
@@ -50,6 +50,7 @@ export function SettingsView() {
           color="#b8913c"
           title="ИИ раскладывает вкладки"
           text={ai.progress !== null ? `Скачиваю модель… ${Math.round(ai.progress * 100)}%` : ai.ready ? `Модель готова. Разложить «Неразобранное» по полкам` : `Модель не скачана. Скачать ${MODELS[ai.model].size} МБ и разложить вкладки по шкафам`}
+          note={ai.progress !== null}
           wide
           onClick={() => S().set({ dialog: { kind: 'ai' } })}
         />
@@ -76,20 +77,11 @@ export function SettingsView() {
       <Group title="Помощь и поддержка">
         <Card id="guide" icon={CircleHelp} color="#2f8a7a" title="Как пользоваться" text="Короткий гайд: шкафы, книги, стол и быстрый поиск" onClick={() => S().set({ guide: true })} />
         <Card
-          id="contacts"
-          icon={Send}
-          color="#2a8bc9"
-          title="Контакты разработчика"
-          text="Нашли ошибку или есть идея — напишите в Telegram"
-          onClick={() => S().set({ dialog: { kind: 'contacts' } })}
-        />
-        <Card
           id="support"
-          icon={Heart}
-          color="#d1495b"
+          logo="icons/boosty.svg"
+          color="#ef7829"
           title="Поддержать проект"
           text="«Полки» бесплатные. Подписка на Boosty за 49 ₽ даёт голос за то, что я сделаю дальше"
-          wide
           onClick={() => window.open(DEVELOPER.boosty, '_blank', 'noopener')}
         />
       </Group>
@@ -106,9 +98,13 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Card({ id, icon: Icon, color, title, text, state, wide, disabled, onClick }: {
+// На карточке только заголовок. Подробности во всплывающей подсказке,
+// а под заголовком пишем только то, что требует внимания (копии выключены, идёт скачивание).
+function Card({ id, icon: Icon, logo, color, title, text, state, note, wide, disabled, onClick }: {
   id: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  logo?: string;
+  note?: boolean;
   color: string;
   title: string;
   text: string;
@@ -123,15 +119,16 @@ function Card({ id, icon: Icon, color, title, text, state, wide, disabled, onCli
       id={id}
       className={cls('setting-card', state, wide && 'wide')}
       style={{ '--c': color } as CSSProperties}
+      title={text}
       disabled={disabled}
       onClick={onClick}
     >
       <span className="setting-icon" aria-hidden>
-        <Icon size={24} />
+        {logo ? <img src={logo} alt="" /> : Icon && <Icon size={30} strokeWidth={1.8} />}
       </span>
       <span className="setting-text">
         <strong>{title}</strong>
-        <span>{text}</span>
+        {(note || state === 'warn') && <span>{text}</span>}
       </span>
       {state && <span className="setting-dot" aria-label={state === 'ok' ? 'в порядке' : 'нужно внимание'} />}
     </button>

@@ -49,7 +49,7 @@ try {
 
   await check('settings show the AI card; the model counts as downloaded', async () => {
     await app.click(q('#view-settings'));
-    const card = await app.eval(`document.querySelector('#ai .setting-text span')?.textContent`);
+    const card = await app.eval(`document.querySelector('#ai')?.title`);
     await app.click(q('#ai'));
     await sleep(300);
     const status = await app.eval(`document.querySelector('#ai-status')?.textContent`);

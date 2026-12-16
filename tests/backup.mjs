@@ -45,7 +45,7 @@ const files = () => (fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) =
   await check('status shows the last copy, sidebar turns green', async () => {
     const status = await app.eval(`document.querySelector('#backup-status')?.textContent`);
     await app.key('Escape');
-    const note = await app.eval(`document.querySelector('#backup .setting-text span')?.textContent`);
+    const note = await app.eval(`document.querySelector('#backup')?.title`);
     const ok = await app.eval(`document.querySelector('#backup').classList.contains('ok')`);
     expect([status.startsWith('Последняя копия: сегодня'), note, ok, await app.eval(`Boolean(document.querySelector('#view-settings .view-dot'))`)], [true, 'Последняя копия: сегодня', true, false]);
   });

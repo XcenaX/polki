@@ -1,7 +1,6 @@
-import { CircleCheck, Command, PanelRight, Plus, Search } from 'lucide-react';
+import { CircleCheck, Command, PanelRight, Search } from 'lucide-react';
 import { useEffect } from 'react';
-import { linkCount } from '../lib/model';
-import { newBook, setDesk } from './actions';
+import { setDesk } from './actions';
 import { Desk } from './Desk';
 import { BackupNudge, backupActive, useBackup } from './Backup';
 import { AiBusy } from './AiPanels';
@@ -13,7 +12,7 @@ import { Palette } from './Palette';
 import { Sidebar } from './Sidebar';
 import { Stacks } from './Stacks';
 import { S, useStore } from './store';
-import { BOOKS, cls, LINKS, plural, SECTIONS } from './ui';
+import { cls } from './ui';
 
 export function App() {
   const theme = useStore((s) => s.theme);
@@ -61,23 +60,18 @@ function Topbar({ openCount }: { openCount: number }) {
   const query = useStore((s) => s.query);
   const deskOpen = useStore((s) => s.deskOpen);
   const section = lib.sections.find((s) => s.id === view);
-  const books = section ? lib.groups.filter((g) => g.sectionId === section.id) : lib.groups;
 
   let icon = '📚';
   let title = 'Вся библиотека';
-  let sub = `${plural(lib.sections.length, SECTIONS)} · ${plural(lib.groups.length, BOOKS)} · ${plural(linkCount(lib.groups), LINKS)}`;
   if (section) {
     icon = section.icon;
     title = section.name;
-    sub = `${plural(books.length, BOOKS)} · ${plural(linkCount(books), LINKS)}`;
   } else if (view === 'trash') {
     icon = '🗃️';
     title = 'Архив';
-    sub = 'Удалённое за последние 30 дней — можно вернуть на полку';
   } else if (view === 'settings') {
     icon = '⚙️';
     title = 'Настройки';
-    sub = 'Резервные копии, импорт, оформление и связь с разработчиком';
   }
 
   return (
@@ -87,7 +81,6 @@ function Topbar({ openCount }: { openCount: number }) {
           <span aria-hidden>{icon}</span>
           {title}
         </h1>
-        <p>{sub}</p>
       </div>
       <label className="search">
         <Search size={17} aria-hidden />
@@ -104,9 +97,6 @@ function Topbar({ openCount }: { openCount: number }) {
       </label>
       <button type="button" id="palette-btn" className="btn quiet-btn" title="Быстрый переход: книги, ссылки, действия" onClick={() => S().set({ palette: true })}>
         <Command size={15} /> <kbd>Ctrl K</kbd>
-      </button>
-      <button type="button" id="add-book" className="btn" onClick={() => newBook()}>
-        <Plus size={17} /> Книга
       </button>
       <button type="button" id="toggle-desk" className={cls('btn brass', deskOpen && 'pressed')} aria-pressed={deskOpen} onClick={() => setDesk(!deskOpen)}>
         <PanelRight size={17} /> Стол

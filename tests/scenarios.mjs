@@ -270,7 +270,7 @@ try {
     expect([pinned, ribbon], [true, true]);
   });
   await check('sidebar has no Закладки and Пылятся, archive is called Архив', async () =>
-    expect(await app.eval(`[...document.querySelectorAll('.view-item .label')].map((n) => n.textContent)`), ['Вся библиотека', 'Архив', 'Настройки']));
+    expect(await app.eval(`[...document.querySelectorAll('.views .view-item .label')].map((n) => n.textContent)`), ['Вся библиотека', 'Архив', 'Настройки']));
   await check('drag a book onto Архив archives it, undo returns it', async () => {
     await app.drag(`${bookEl('Фильмы')}.querySelector('.cover-meta')`, viewItem('Архив'));
     const archived = !(await lib()).groups.some((g) => g.id === 'g4') && (await lib()).trash.length === 1;

@@ -41,6 +41,10 @@ export function Sidebar() {
         </ul>
       </SortableContext>
 
+      <button type="button" id="contacts" className="view-item dev-contacts" onClick={() => S().set({ dialog: { kind: 'contacts' } })}>
+        <img src="icons/telegram.svg" alt="" />
+        <span className="label">Обратная связь</span>
+      </button>
     </nav>
   );
 }
