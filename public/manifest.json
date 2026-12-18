@@ -5,7 +5,7 @@
   "short_name": "__MSG_extShortName__",
   "version": "2.3.0",
   "description": "__MSG_extDescription__",
-  "default_locale": "en",
+  "default_locale": "ru",
   "homepage_url": "https://github.com/XcenaX/polki",
   "permissions": [
     "tabs",
