@@ -24,6 +24,7 @@ function Popup() {
   const [windowPages, setWindowPages] = useState<Page[]>([]);
   const [mode, setMode] = useState<'one' | 'all' | null>(null);
   const [close, setClose] = useState(false);
+  const [bySite, setBySite] = useState(false);
   const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ function Popup() {
       setWindowPages(pages(tabs));
       setRecent(prefs.recent ?? []);
       setClose(Boolean(prefs.popupClose));
+      setBySite(Boolean((prefs as { popupBySite?: boolean }).popupBySite));
       setLib(loaded);
     })();
   }, []);
@@ -59,9 +61,9 @@ function Popup() {
   const chosen = mode === 'one' ? (current ? [current] : []) : windowPages;
 
   const save = async (bookId: string, sectionId: string, newShelf?: NewShelf) => {
-    await setPrefs({ popupClose: close });
+    await setPrefs({ popupClose: close, popupBySite: bySite } as never);
     const win = await chrome.windows.getCurrent();
-    const result = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId, bookId: bookId || undefined, newShelf, onlyActive: mode === 'one', close });
+    const result = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId, bookId: bookId || undefined, newShelf, onlyActive: mode === 'one', close, bySite: mode === 'all' && !bookId && bySite });
     setMode(null);
     if (result?.error) setStatus({ text: `Не получилось: ${result.error}`, ok: false });
     else if (!result?.saved) setStatus({ text: 'Нечего сохранять: служебные и закреплённые вкладки не берутся', ok: false });
@@ -85,6 +87,12 @@ function Popup() {
         <div className="chooser">
           <BookChooser lib={lib} recent={recent} urls={new Set(chosen.map((p) => p.url))} suggestions={mode === 'one' ? suggestions : []} onChoose={(bookId, sectionId) => void save(bookId, sectionId)} onCreate={(shelf) => void save('', '', shelf)} />
         </div>
+        {mode === 'all' && (
+          <label className="check">
+            <input id="bysite" type="checkbox" checked={bySite} onChange={(e) => setBySite(e.target.checked)} />
+            Разложить по сайтам: книга на каждый сайт (при выборе новой книги или шкафа)
+          </label>
+        )}
         <label className="check">
           <input id="close" type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
           Закрыть {mode === 'one' ? 'вкладку' : 'вкладки'} после сохранения
