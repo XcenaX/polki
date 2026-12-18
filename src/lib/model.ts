@@ -1,5 +1,6 @@
 // Модель библиотеки: разделы (шкафы), книги (группы вкладок) и ссылки (оглавление).
 // Структура совместима с первой версией: тот же ключ хранилища и поля sections / groups.
+import { t, type Key } from './i18n';
 
 export interface Link {
   id: string;
@@ -52,34 +53,48 @@ export const DAY = 86_400_000;
 export const DUST_AFTER = 30 * DAY;
 export const TRASH_KEEP = 30 * DAY;
 
-export interface Swatch { name: string; value: string }
+export interface Swatch { readonly name: string; value: string }
+
+// Название цвета берётся из словаря в момент обращения: язык мог смениться.
+const swatch = (key: Key, value: string): Swatch => ({
+  value,
+  get name() {
+    return t(key);
+  },
+});
 
 // Цвета ярлыков разделов: яркие, чтобы различать ящики каталога.
 export const SECTION_COLORS: Swatch[] = [
-  { name: 'Лазурь', value: '#5b8def' },
-  { name: 'Малахит', value: '#3fae7a' },
-  { name: 'Янтарь', value: '#e0a030' },
-  { name: 'Аметист', value: '#9b72e8' },
-  { name: 'Коралл', value: '#e8706a' },
-  { name: 'Бирюза', value: '#2fb0bd' },
-  { name: 'Роза', value: '#e0659c' },
-  { name: 'Олива', value: '#97a43a' },
-  { name: 'Пепел', value: '#8f96a3' },
+  swatch('lib.color.azure', '#5b8def'),
+  swatch('lib.color.malachite', '#3fae7a'),
+  swatch('lib.color.amber', '#e0a030'),
+  swatch('lib.color.amethyst', '#9b72e8'),
+  swatch('lib.color.coral', '#e8706a'),
+  swatch('lib.color.turquoise', '#2fb0bd'),
+  swatch('lib.color.rose', '#e0659c'),
+  swatch('lib.color.olive', '#97a43a'),
+  swatch('lib.color.ash', '#8f96a3'),
 ];
 
 // Цвета переплётов: глубокие, «кожаные».
 export const COVERS: Swatch[] = [
-  { name: 'Бордо', value: '#7b2732' },
-  { name: 'Сапфир', value: '#1f4275' },
-  { name: 'Изумруд', value: '#1f5c46' },
-  { name: 'Охра', value: '#946316' },
-  { name: 'Слива', value: '#5c2b60' },
-  { name: 'Морская волна', value: '#1c5f66' },
-  { name: 'Графит', value: '#3b4049' },
-  { name: 'Терракота', value: '#97432a' },
-  { name: 'Оливка', value: '#565f2a' },
-  { name: 'Индиго', value: '#33306e' },
+  swatch('lib.color.burgundy', '#7b2732'),
+  swatch('lib.color.sapphire', '#1f4275'),
+  swatch('lib.color.emerald', '#1f5c46'),
+  swatch('lib.color.ochre', '#946316'),
+  swatch('lib.color.plum', '#5c2b60'),
+  swatch('lib.color.teal', '#1c5f66'),
+  swatch('lib.color.graphite', '#3b4049'),
+  swatch('lib.color.terracotta', '#97432a'),
+  swatch('lib.color.moss', '#565f2a'),
+  swatch('lib.color.indigo', '#33306e'),
 ];
+
+// Название цвета по значению (#rrggbb) на текущем языке; незнакомый цвет — само значение.
+export function colorName(value: string): string {
+  const v = value.toLowerCase();
+  return [...SECTION_COLORS, ...COVERS].find((c) => c.value === v)?.name ?? value;
+}
 
 export const EMOJIS = [
   '📥', '📁', '🏢', '💼', '📊', '💰', '🛠️', '💬',
@@ -88,11 +103,11 @@ export const EMOJIS = [
 ];
 
 const GUESS: [RegExp, string, string][] = [
-  [/неразобран|входящ/i, '📥', '#8f96a3'],
-  [/работ|офис|work/i, '🏢', '#5b8def'],
-  [/спорт/i, '⚽', '#3fae7a'],
-  [/трев|travel|путеш|поезд/i, '✈️', '#2fb0bd'],
-  [/досуг|аниме|манг|кино|игр|фильм/i, '🎮', '#9b72e8'],
+  [/неразобран|входящ|unsorted|inbox/i, '📥', '#8f96a3'],
+  [/работ|офис|work|office|job/i, '🏢', '#5b8def'],
+  [/спорт|sport|fitness/i, '⚽', '#3fae7a'],
+  [/трев|travel|путеш|поезд|trip|vacation/i, '✈️', '#2fb0bd'],
+  [/досуг|аниме|манг|кино|игр|фильм|movie|film|game|anime|manga|leisure/i, '🎮', '#9b72e8'],
 ];
 
 export const uid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
@@ -106,11 +121,16 @@ function hash(text: string) {
 export const coverFor = (id: string) => COVERS[hash(id) % COVERS.length].value;
 export const isHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 
+// Неразобранное с именем по умолчанию показываем на текущем языке; переименованное — как назвали.
+export function sectionTitle(s: { id: string; name: string }): string {
+  return s.id === INBOX && (s.name === 'Неразобранное' || s.name === 'Unsorted') ? t('lib.inbox') : s.name;
+}
+
 export function emptyLibrary(): Library {
   return {
     version: 2,
     rev: uid(),
-    sections: [{ id: INBOX, name: 'Неразобранное', icon: '📥', color: '#8f96a3', collapsed: false }],
+    sections: [{ id: INBOX, name: t('lib.inbox'), icon: '📥', color: '#8f96a3', collapsed: false }],
     groups: [],
     trash: [],
   };
@@ -135,7 +155,7 @@ export function makeBook(sectionId: string, links: Link[] = [], name = ''): Book
 
 export function host(url: string) {
   try {
-    return new URL(url).hostname.replace(/^www\./, '') || 'файл';
+    return new URL(url).hostname.replace(/^www\./, '') || t('lib.file');
   } catch {
     return '';
   }
@@ -143,7 +163,7 @@ export function host(url: string) {
 
 export function siteName(url: string) {
   const name = host(url);
-  if (!name || name === 'файл') return name ? 'Файлы' : '';
+  if (!name || name === t('lib.file')) return name ? t('lib.files') : '';
   if (/^[\d.]+$/.test(name) || !name.includes('.')) return name;
   const main = name.split('.').at(-2) ?? name;
   return main[0].toUpperCase() + main.slice(1);
@@ -157,8 +177,8 @@ export function autoName(book: Book) {
     if (site) count.set(site, (count.get(site) || 0) + 1);
   }
   const sites = [...count].sort((a, b) => b[1] - a[1]).map(([site]) => site);
-  if (!sites.length) return 'Пустая книга';
-  return sites.slice(0, 3).join(', ') + (sites.length > 3 ? ` и ещё ${sites.length - 3}` : '');
+  if (!sites.length) return t('lib.emptyBook');
+  return sites.slice(0, 3).join(', ') + (sites.length > 3 ? t('lib.andMore', { n: sites.length - 3 }) : '');
 }
 
 export const titleOf = (book: Book) => book.name || autoName(book);
@@ -198,14 +218,14 @@ export function upgrade(lib: Library, now = Date.now()): Library {
 export function normalize(data: unknown): Library {
   const raw = data as { version?: number; sections?: unknown; groups?: unknown };
   if (!raw || !Array.isArray(raw.groups) || !Array.isArray(raw.sections)) {
-    throw new Error('Это не копия «Полок»');
+    throw new Error(t('lib.notBackup'));
   }
   const lib = emptyLibrary();
   (lib as { version: number }).version = raw.version === 2 ? 2 : 1;
   for (const s of raw.sections as Record<string, unknown>[]) {
     if (!s?.id) continue;
-    const fields = { name: str(s.name, 'Без названия'), icon: str(s.icon), color: str(s.color), collapsed: Boolean(s.collapsed) };
-    if (s.id === INBOX) Object.assign(lib.sections[0], fields, { name: str(s.name, 'Неразобранное') });
+    const fields = { name: str(s.name, t('lib.untitled')), icon: str(s.icon), color: str(s.color), collapsed: Boolean(s.collapsed) };
+    if (s.id === INBOX) Object.assign(lib.sections[0], fields, { name: str(s.name, t('lib.inbox')) });
     else lib.sections.push({ id: String(s.id), ...fields });
   }
   const known = new Set(lib.sections.map((s) => s.id));

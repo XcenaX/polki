@@ -2,12 +2,23 @@
 // хранится в кэше браузера, работает без интернета. Вкладки никуда не отправляются: модель считает на месте.
 import type { FeatureExtractionPipeline, ProgressInfo } from '@huggingface/transformers';
 import type { Vec } from './plan';
+import { t } from '../i18n';
 import ortWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url';
 
 export type ModelKey = 'small';
 
 export const MODELS: Record<ModelKey, { id: string; label: string; size: number; note: string }> = {
-  small: { id: 'Xenova/multilingual-e5-small', label: 'Обычная', size: 118, note: 'Быстрая, подходит почти всем' },
+  // Подписи берутся из словаря при обращении: язык мог смениться.
+  small: {
+    id: 'Xenova/multilingual-e5-small',
+    get label() {
+      return t('aiplan.modelSmall');
+    },
+    size: 118,
+    get note() {
+      return t('aiplan.modelSmallNote');
+    },
+  },
   // multilingual-e5-base (279 МБ) пробовали: на наборе из 82 вкладок раскладывает не лучше, а весит вдвое больше.
 };
 

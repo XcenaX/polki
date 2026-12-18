@@ -1,7 +1,8 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { FileUp } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { COVERS, INBOX, isSafeUrl, SECTION_COLORS } from '../lib/model';
+import { t } from '../lib/i18n';
+import { COVERS, INBOX, isSafeUrl, SECTION_COLORS, sectionTitle } from '../lib/model';
 import {
   askDeleteSection, currentSection, deleteSection, importText, removeBook, restoreFile, saveBook, saveLink, saveSection,
 } from './actions';
@@ -10,7 +11,7 @@ import { AiForm, AiPlanForm } from './AiPanels';
 import { BackupForm } from './Backup';
 import { ContactsCard } from './Contacts';
 import { PickTabsForm, PlaceForm } from './Pickers';
-import { BOOKS, EmojiGrid, LINKS, plural, Swatches } from './ui';
+import { EmojiGrid, Swatches } from './ui';
 
 export function Dialogs() {
   const dialog = useStore((s) => s.dialog);
@@ -76,7 +77,7 @@ function Actions({ submit, close, extra, danger }: { submit: string; close: () =
         {submit}
       </button>
       <button type="button" className="btn" onClick={close}>
-        Отмена
+        {t('dlg.cancel')}
       </button>
       {extra}
     </div>
@@ -99,34 +100,34 @@ function BookForm({ bookId, sectionId, close }: { bookId?: string; sectionId?: s
         close();
       }}
     >
-      <Dialog.Title>{book ? 'Книга' : 'Новая книга'}</Dialog.Title>
+      <Dialog.Title>{book ? t('dlg.book.title') : t('dlg.book.new')}</Dialog.Title>
       <div className="cover-preview" style={{ '--cover': color } as CSSProperties}>
-        <span>{name.trim() || 'Без названия'}</span>
+        <span>{name.trim() || t('dlg.untitled')}</span>
       </div>
       <label className="field">
-        <span>Название</span>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="можно оставить пустым — назову по сайтам" />
+        <span>{t('dlg.name')}</span>
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('dlg.book.namePh')} />
       </label>
       <div className="field">
-        <span>Переплёт</span>
-        <Swatches options={COVERS} value={color} onChange={setColor} label="Цвет переплёта" variant="covers" />
+        <span>{t('dlg.book.cover')}</span>
+        <Swatches options={COVERS} value={color} onChange={setColor} label={t('dlg.book.coverColor')} variant="covers" />
       </div>
       <label className="field">
-        <span>Шкаф</span>
+        <span>{t('dlg.book.section')}</span>
         <select value={section} onChange={(e) => setSection(e.target.value)}>
           {lib.sections.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.icon} {s.name}
+              {s.icon} {sectionTitle(s)}
             </option>
           ))}
         </select>
       </label>
       <label className="field">
-        <span>Заметка на форзаце</span>
-        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="например: вернуться после созвона" />
+        <span>{t('dlg.book.note')}</span>
+        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('dlg.book.notePh')} />
       </label>
       <Actions
-        submit="Готово"
+        submit={t('dlg.done')}
         close={close}
         extra={
           book && (
@@ -138,7 +139,7 @@ function BookForm({ bookId, sectionId, close }: { bookId?: string; sectionId?: s
                 removeBook(book.id);
               }}
             >
-              Убрать в архив
+              {t('dlg.book.archive')}
             </button>
           )
         }
@@ -151,7 +152,7 @@ function SectionForm({ sectionId, close }: { sectionId?: string; close: () => vo
   const lib = S().lib;
   const section = sectionId ? lib.sections.find((s) => s.id === sectionId) : undefined;
   const unused = SECTION_COLORS.find((c) => !lib.sections.some((s) => s.color === c.value)) ?? SECTION_COLORS[0];
-  const [name, setName] = useState(section?.name ?? '');
+  const [name, setName] = useState(section ? sectionTitle(section) : '');
   const [icon, setIcon] = useState(section?.icon ?? '📁');
   const [color, setColor] = useState(section?.color ?? unused.value);
   return (
@@ -164,25 +165,25 @@ function SectionForm({ sectionId, close }: { sectionId?: string; close: () => vo
         close();
       }}
     >
-      <Dialog.Title>{section ? 'Шкаф' : 'Новый шкаф'}</Dialog.Title>
+      <Dialog.Title>{section ? t('dlg.section.title') : t('dlg.section.new')}</Dialog.Title>
       <div className="plaque preview-plaque" style={{ '--c': color } as CSSProperties}>
         <span className="emoji-chip">{icon}</span>
-        <h2>{name.trim() || 'Название шкафа'}</h2>
+        <h2>{name.trim() || t('dlg.section.namePreview')}</h2>
       </div>
       <label className="field">
-        <span>Название</span>
-        <input autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="например: Спортик" />
+        <span>{t('dlg.name')}</span>
+        <input autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder={t('dlg.section.namePh')} />
       </label>
       <div className="field">
-        <span>Значок</span>
+        <span>{t('dlg.section.icon')}</span>
         <EmojiGrid value={icon} onChange={setIcon} color={color} />
       </div>
       <div className="field">
-        <span>Цвет ярлыка</span>
-        <Swatches options={SECTION_COLORS} value={color} onChange={setColor} label="Цвет ярлыка" />
+        <span>{t('dlg.section.color')}</span>
+        <Swatches options={SECTION_COLORS} value={color} onChange={setColor} label={t('dlg.section.color')} />
       </div>
       <Actions
-        submit="Готово"
+        submit={t('dlg.done')}
         close={close}
         extra={
           section &&
@@ -193,7 +194,7 @@ function SectionForm({ sectionId, close }: { sectionId?: string; close: () => vo
               className="btn danger"
               onClick={() => askDeleteSection(section.id)}
             >
-              Удалить шкаф
+              {t('dlg.section.delete')}
             </button>
           )
         }
@@ -219,21 +220,21 @@ function LinkForm({ bookId, linkId, close }: { bookId: string; linkId: string; c
         close();
       }}
     >
-      <Dialog.Title>Глава</Dialog.Title>
+      <Dialog.Title>{t('dlg.link.title')}</Dialog.Title>
       <label className="field">
-        <span>Название</span>
+        <span>{t('dlg.name')}</span>
         <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
       <label className="field">
-        <span>Адрес</span>
+        <span>{t('dlg.link.url')}</span>
         <input value={url} onChange={(e) => setUrl(e.target.value)} aria-invalid={badUrl} />
-        {badUrl && <small className="error">Такой адрес открыть нельзя</small>}
+        {badUrl && <small className="error">{t('dlg.link.badUrl')}</small>}
       </label>
       <label className="field">
-        <span>Заметка на полях</span>
-        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="например: ждём ответ по тикету" />
+        <span>{t('dlg.link.note')}</span>
+        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('dlg.link.notePh')} />
       </label>
-      <Actions submit="Готово" close={close} />
+      <Actions submit={t('dlg.done')} close={close} />
     </form>
   );
 }
@@ -254,9 +255,9 @@ function DeleteSectionForm({ sectionId, close }: { sectionId: string; close: () 
         deleteSection(sectionId, 'archive');
       }}
     >
-      <Dialog.Title>Удалить шкаф «{section.name}»?</Dialog.Title>
-      <p className="muted">{books ? `Шкаф и ${plural(books, BOOKS)} в нём уйдут в архив. Вернуть можно в течение 30 дней.` : 'Шкаф пустой.'}</p>
-      <Actions submit="Удалить" danger close={close} />
+      <Dialog.Title>{t('dlg.delSection.title', { name: sectionTitle(section) })}</Dialog.Title>
+      <p className="muted">{books ? t('dlg.delSection.text', books) : t('dlg.delSection.empty')}</p>
+      <Actions submit={t('dlg.delete')} danger close={close} />
     </form>
   );
 }
@@ -280,13 +281,13 @@ function ImportForm({ close }: { close: () => void }) {
         close();
       }}
     >
-      <Dialog.Title>Импорт</Dialog.Title>
+      <Dialog.Title>{t('dlg.import.title')}</Dialog.Title>
       <label className="field">
-        <span>Текст из OneTab («Импорт и экспорт»)</span>
-        <textarea autoFocus rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="https://… | Название" />
+        <span>{t('dlg.import.onetab')}</span>
+        <textarea autoFocus rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('dlg.import.ph')} />
       </label>
       <div className="or-divider" role="separator">
-        <span>или</span>
+        <span>{t('dlg.import.or')}</span>
       </div>
       {/* файл копии: перетащить сюда или выбрать */}
       <button
@@ -308,8 +309,8 @@ function ImportForm({ close }: { close: () => void }) {
         }}
       >
         <FileUp size={26} strokeWidth={1.7} aria-hidden />
-        <strong>Восстановить из файла копии</strong>
-        <span>Перетащите файл сюда или нажмите, чтобы выбрать · .json или .txt</span>
+        <strong>{t('dlg.import.file')}</strong>
+        <span>{t('dlg.import.fileHint')}</span>
       </button>
       <input
         ref={file}
@@ -323,7 +324,7 @@ function ImportForm({ close }: { close: () => void }) {
           restore(picked);
         }}
       />
-      <Actions submit="Добавить" close={close} />
+      <Actions submit={t('dlg.import.add')} close={close} />
     </form>
   );
 }

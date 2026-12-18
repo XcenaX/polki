@@ -5,8 +5,9 @@ import { Command } from 'cmdk';
 import { Plus, Search, Sparkles } from 'lucide-react';
 import type { Suggestion } from '../lib/ai/suggest';
 import { useEffect, useState } from 'react';
-import { titleOf, type Book, type Library } from '../lib/model';
-import { LINKS, matcher, plural } from './ui';
+import { sectionTitle, titleOf, type Book, type Library } from '../lib/model';
+import { t } from '../lib/i18n';
+import { matcher } from './ui';
 
 const BROWSE_LIMIT = 300;
 const FOUND_LIMIT = 80;
@@ -29,7 +30,10 @@ export function BookChooser({ lib, recent, urls, onChoose, autoFocus = true, sug
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState('');
   const match = matcher(search);
-  const shelf = (id: string) => lib.sections.find((s) => s.id === id)?.name ?? '';
+  const shelf = (id: string) => {
+    const section = lib.sections.find((s) => s.id === id);
+    return section ? sectionTitle(section) : '';
+  };
   const hints = match.active ? [] : suggestions.filter((s) => s.kind !== 'new' || onCreate);
   const hintValue = (h: Suggestion) => (h.kind === 'book' ? `ии книга ${h.bookId}` : h.kind === 'shelf' ? `ии шкаф ${h.sectionId}` : `ии новый ${h.name}`);
   const firstHint = hints[0] ? hintValue(hints[0]) : '';
@@ -45,13 +49,13 @@ export function BookChooser({ lib, recent, urls, onChoose, autoFocus = true, sug
     for (const g of lib.groups) {
       if (budget <= 0) break;
       if (g.sectionId !== s.id) continue;
-      if (match.active && !match(`книга ${titleOf(g)} ${g.note} ${s.name}`)) continue;
+      if (match.active && !match(`${t('chooser.kwBook')} ${titleOf(g)} ${g.note} ${sectionTitle(s)}`)) continue;
       books.push(g);
       budget--;
     }
     return { section: s, books };
   });
-  const newShelves = lib.sections.filter((s) => !match.active || match(`новая книга ${s.name}`));
+  const newShelves = lib.sections.filter((s) => !match.active || match(`${t('chooser.kwNewBook')} ${sectionTitle(s)}`));
 
   const item = (prefix: string) => (book: Book) => {
     const has = urls.size > 0 && [...urls].every((u) => book.links.some((l) => l.url === u));
@@ -59,21 +63,21 @@ export function BookChooser({ lib, recent, urls, onChoose, autoFocus = true, sug
       <Command.Item key={prefix + book.id} value={`${prefix} ${book.id}`} onSelect={() => onChoose(book.id, book.sectionId)}>
         <span className="cmd-cover" style={{ background: book.color }} />
         <span className="cmd-title">{titleOf(book)}</span>
-        <span className="cmd-sub">{has ? 'уже есть' : prefix === 'недавняя' ? shelf(book.sectionId) : plural(book.links.length, LINKS)}</span>
+        <span className="cmd-sub">{has ? t('chooser.alreadyThere') : prefix === 'недавняя' ? shelf(book.sectionId) : t('stacks.nLinks', book.links.length)}</span>
       </Command.Item>
     );
   };
 
   return (
-    <Command label="Куда поставить" loop shouldFilter={false} value={selected} onValueChange={setSelected}>
+    <Command label={t('chooser.label')} loop shouldFilter={false} value={selected} onValueChange={setSelected}>
       <div className="cmd-search">
         <Search size={17} aria-hidden />
-        <Command.Input autoFocus={autoFocus} placeholder="Книга или шкаф…" value={search} onValueChange={setSearch} />
+        <Command.Input autoFocus={autoFocus} placeholder={t('chooser.placeholder')} value={search} onValueChange={setSearch} />
       </div>
       <Command.List>
-        <Command.Empty>Ничего не нашлось</Command.Empty>
+        <Command.Empty>{t('chooser.notFound')}</Command.Empty>
         {hints.length > 0 && (
-          <Command.Group heading="Совет ИИ" className="ai-hint">
+          <Command.Group heading={t('chooser.aiHint')} className="ai-hint">
             {hints.map((h) => {
               if (h.kind === 'book') {
                 const book = lib.groups.find((g) => g.id === h.bookId);
@@ -81,7 +85,7 @@ export function BookChooser({ lib, recent, urls, onChoose, autoFocus = true, sug
                 return (
                   <Command.Item key={'ии-' + h.bookId} value={hintValue(h)} data-kind="book" onSelect={() => onChoose(h.bookId, h.sectionId)}>
                     <Sparkles size={16} className="ai-spark" />
-                    <span className="cmd-title">В книгу «{titleOf(book)}»</span>
+                    <span className="cmd-title">{t('chooser.intoBook', { name: titleOf(book) })}</span>
                     <span className="cmd-sub">{shelf(h.sectionId)}</span>
                   </Command.Item>
                 );
@@ -90,7 +94,7 @@ export function BookChooser({ lib, recent, urls, onChoose, autoFocus = true, sug
                 return (
                   <Command.Item key={'ии-' + h.sectionId} value={hintValue(h)} data-kind="shelf" onSelect={() => onChoose('', h.sectionId)}>
                     <Sparkles size={16} className="ai-spark" />
-                    <span className="cmd-title">Новая книга в шкафу «{shelf(h.sectionId)}»</span>
+                    <span className="cmd-title">{t('chooser.newBookIn', { name: shelf(h.sectionId) })}</span>
                     <span className="cmd-sub">{lib.sections.find((s) => s.id === h.sectionId)?.icon}</span>
                   </Command.Item>
                 );
@@ -98,28 +102,28 @@ export function BookChooser({ lib, recent, urls, onChoose, autoFocus = true, sug
               return (
                 <Command.Item key={'ии-' + h.name} value={hintValue(h)} data-kind="new" onSelect={() => onCreate?.(h)}>
                   <Sparkles size={16} className="ai-spark" />
-                  <span className="cmd-title">Создать шкаф «{h.icon} {h.name}»</span>
-                  <span className="cmd-sub">новый</span>
+                  <span className="cmd-title">{t('chooser.createCase', { name: `${h.icon} ${h.name}` })}</span>
+                  <span className="cmd-sub">{t('chooser.new')}</span>
                 </Command.Item>
               );
             })}
           </Command.Group>
         )}
-        {recentBooks.length > 0 && <Command.Group heading="Недавние">{recentBooks.map(item('недавняя'))}</Command.Group>}
+        {recentBooks.length > 0 && <Command.Group heading={t('chooser.recent')}>{recentBooks.map(item('недавняя'))}</Command.Group>}
         {shelves.map(({ section, books }) =>
           books.length ? (
-            <Command.Group key={section.id} className="shelf-group" heading={`${section.icon}  ${section.name}`}>
+            <Command.Group key={section.id} className="shelf-group" heading={`${section.icon}  ${sectionTitle(section)}`}>
               {books.map(item('книга'))}
             </Command.Group>
           ) : null,
         )}
-        {budget <= 0 && <p className="cmd-hint">Показаны не все книги — уточните поиск</p>}
+        {budget <= 0 && <p className="cmd-hint">{t('chooser.notAll')}</p>}
         {newShelves.length > 0 && (
-          <Command.Group heading="Новая книга">
+          <Command.Group heading={t('chooser.newBook')}>
             {newShelves.map((s) => (
               <Command.Item key={s.id} value={`новая книга ${s.id}`} onSelect={() => onChoose('', s.id)}>
                 <Plus size={16} />
-                <span className="cmd-title">Новая книга в шкафу «{s.name}»</span>
+                <span className="cmd-title">{t('chooser.newBookIn', { name: sectionTitle(s) })}</span>
                 <span className="cmd-sub">{s.icon}</span>
               </Command.Item>
             ))}

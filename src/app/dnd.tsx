@@ -7,7 +7,7 @@ import {
   rectSortingStrategy, sortableKeyboardCoordinates, verticalListSortingStrategy, type SortingStrategy,
 } from '@dnd-kit/sortable';
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { titleOf, type Book, type Link, type Section } from '../lib/model';
+import { sectionTitle, titleOf, type Book, type Link, type Section } from '../lib/model';
 import {
   addTabs, bookToSection, findLink, linkToNewBook, moveBook, moveLink, moveSection, removeBook, removeLink, type TabInfo,
 } from './actions';
@@ -158,7 +158,7 @@ function Preview({ data }: { data: Record<string, unknown> | undefined }) {
   return (
     <div className="drag-chip">
       <span>{section.icon}</span>
-      <span>{section.name}</span>
+      <span>{sectionTitle(section)}</span>
     </div>
   );
 }

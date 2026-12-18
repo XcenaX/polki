@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { locale, plural as pluralWord, t } from '../lib/i18n';
 import { DAY, EMOJIS, type Swatch } from '../lib/model';
 
 // Поиск в списках: каждое слово запроса должно встретиться, без «размытых» совпадений.
@@ -24,26 +25,25 @@ export function Favicon({ url }: { url: string }) {
   return <img className="fav" src={faviconUrl(url)} alt="" width={16} height={16} loading="lazy" draggable={false} />;
 }
 
-type Forms = readonly [string, string, string];
-export const BOOKS: Forms = ['книга', 'книги', 'книг'];
-export const LINKS: Forms = ['ссылка', 'ссылки', 'ссылок'];
-export const TABS: Forms = ['вкладка', 'вкладки', 'вкладок'];
-export const SECTIONS: Forms = ['шкаф', 'шкафа', 'шкафов'];
-const DAYS: Forms = ['день', 'дня', 'дней'];
-const MONTHS: Forms = ['месяц', 'месяца', 'месяцев'];
+// Формы слова для обоих языков: ru — [1, 2–4, 5+], en — [1, много]. Слово выбирается при вызове.
+type Forms = { ru: [string, string, string]; en: [string, string] };
+export const BOOKS: Forms = { ru: ['книга', 'книги', 'книг'], en: ['book', 'books'] };
+export const LINKS: Forms = { ru: ['ссылка', 'ссылки', 'ссылок'], en: ['link', 'links'] };
+export const TABS: Forms = { ru: ['вкладка', 'вкладки', 'вкладок'], en: ['tab', 'tabs'] };
+export const SECTIONS: Forms = { ru: ['шкаф', 'шкафа', 'шкафов'], en: ['bookcase', 'bookcases'] };
+const DAYS: Forms = { ru: ['день', 'дня', 'дней'], en: ['day', 'days'] };
+const MONTHS: Forms = { ru: ['месяц', 'месяца', 'месяцев'], en: ['month', 'months'] };
 
-export function plural(n: number, [one, few, many]: Forms) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  const word = m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
-  return `${n} ${word}`;
+// «3 книги» / «3 books» на текущем языке.
+export function plural(n: number, forms: Forms) {
+  return `${n} ${pluralWord(n, forms.ru, forms.en)}`;
 }
 
 export function formatDate(ms: number) {
   const date = new Date(ms);
   const sameYear = date.getFullYear() === new Date().getFullYear();
   return date
-    .toLocaleDateString('ru-RU', sameYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short', year: 'numeric' })
+    .toLocaleDateString(locale(), sameYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short', year: 'numeric' })
     .replace(/\s?г\.$/, '');
 }
 
@@ -55,9 +55,9 @@ export function duration(ms: number) {
 
 export function agoPhrase(ms: number) {
   const days = Math.floor((Date.now() - ms) / DAY);
-  if (days < 1) return 'сегодня';
-  if (days < 2) return 'вчера';
-  return `${duration(ms)} назад`;
+  if (days < 1) return t('ui.today');
+  if (days < 2) return t('ui.yesterday');
+  return t('ui.ago', { d: duration(ms) });
 }
 
 // Кнопки внутри перетаскиваемых блоков не должны начинать перетаскивание.
@@ -148,7 +148,7 @@ export function Swatches({ options, value, onChange, label, variant }: {
 
 export function EmojiGrid({ value, onChange, color }: { value: string; onChange: (value: string) => void; color: string }) {
   return (
-    <div className="emoji-grid" role="group" aria-label="Значок" style={{ '--c': color } as CSSProperties}>
+    <div className="emoji-grid" role="group" aria-label={t('ui.icon')} style={{ '--c': color } as CSSProperties}>
       {EMOJIS.map((e) => (
         <button key={e} type="button" className="emoji" aria-pressed={e === value} onClick={() => onChange(e)}>
           {e}

@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BookChooser, type NewShelf } from '../app/BookChooser';
 import type { Suggestion } from '../lib/ai/suggest';
-import { Favicon, plural, TABS } from '../app/ui';
+import { Favicon } from '../app/ui';
+import { detectLang, setLang, t, type Lang } from '../lib/i18n';
 import { isSavable, type Library } from '../lib/model';
 import { getPrefs, loadLibrary, openLibrary, setPrefs } from '../lib/storage';
 
@@ -63,31 +64,31 @@ function Popup() {
     const win = await chrome.windows.getCurrent();
     const result = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId, bookId: bookId || undefined, newShelf, onlyActive: mode === 'one', close });
     setMode(null);
-    if (result?.error) setStatus({ text: `Не получилось: ${result.error}`, ok: false });
-    else if (!result?.saved) setStatus({ text: 'Нечего сохранять: служебные и закреплённые вкладки не берутся', ok: false });
-    else if (!result.added) setStatus({ text: 'Эти вкладки уже стоят в этой книге', ok: false });
-    else setStatus({ text: `Сохранено вкладок: ${result.added}`, ok: true });
+    if (result?.error) setStatus({ text: t('popup.failed', { error: result.error }), ok: false });
+    else if (!result?.saved) setStatus({ text: t('popup.nothing'), ok: false });
+    else if (!result.added) setStatus({ text: t('popup.already'), ok: false });
+    else setStatus({ text: t('popup.saved', { n: result.added }), ok: true });
   };
 
   if (mode) {
     return (
       <div className="popup choosing">
         <div className="choose-head">
-          <button type="button" id="back" className="back" title="Назад" aria-label="Назад" onClick={() => setMode(null)}>
+          <button type="button" id="back" className="back" title={t('popup.back')} aria-label={t('popup.back')} onClick={() => setMode(null)}>
             <ArrowLeft size={18} />
           </button>
-          <strong>Куда поставить?</strong>
+          <strong>{t('popup.where')}</strong>
         </div>
         <div className="chooser-what">
           {chosen.length === 1 ? <Favicon url={chosen[0].url} /> : <Layers size={16} />}
-          <span>{chosen.length === 1 ? chosen[0].title : plural(chosen.length, TABS)}</span>
+          <span>{chosen.length === 1 ? chosen[0].title : t('popup.tabs', chosen.length)}</span>
         </div>
         <div className="chooser">
           <BookChooser lib={lib} recent={recent} urls={new Set(chosen.map((p) => p.url))} suggestions={mode === 'one' ? suggestions : []} onChoose={(bookId, sectionId) => void save(bookId, sectionId)} onCreate={(shelf) => void save('', '', shelf)} />
         </div>
         <label className="check">
           <input id="close" type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
-          Закрыть {mode === 'one' ? 'вкладку' : 'вкладки'} после сохранения
+          {mode === 'one' ? t('popup.closeOne') : t('popup.closeAll')}
         </label>
       </div>
     );
@@ -97,20 +98,20 @@ function Popup() {
     <div className="popup">
       <div className="popup-head">
         <img src="icons/48.png" alt="" />
-        <strong>Полки</strong>
+        <strong>{t('popup.title')}</strong>
       </div>
       <button
         type="button"
         id="one"
         className="btn brass"
         disabled={!current}
-        title={current ? current.title : 'Служебные и закреплённые вкладки не сохраняются'}
+        title={current ? current.title : t('popup.cantSave')}
         onClick={() => {
           setStatus(null);
           setMode('one');
         }}
       >
-        <BookmarkPlus size={18} /> Сохранить эту вкладку
+        <BookmarkPlus size={18} /> {t('popup.saveOne')}
       </button>
       <button
         type="button"
@@ -122,7 +123,7 @@ function Popup() {
           setMode('all');
         }}
       >
-        <Layers size={18} /> Сохранить все вкладки окна
+        <Layers size={18} /> {t('popup.saveAll')}
         {windowPages.length > 0 && <span className="count">{windowPages.length}</span>}
       </button>
       <button
@@ -134,7 +135,7 @@ function Popup() {
           window.close();
         }}
       >
-        <LibraryIcon size={18} /> Открыть библиотеку
+        <LibraryIcon size={18} /> {t('popup.open')}
       </button>
       {status && (
         <p id="status" className={status.ok ? 'ok' : ''} role="status">
@@ -145,4 +146,9 @@ function Popup() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Popup />);
+// Язык до первой отрисовки: выбранный в библиотеке (ключ lang), иначе язык браузера.
+void (async () => {
+  const stored = (await chrome.storage.local.get('lang')).lang as Lang | undefined;
+  setLang(stored === 'ru' || stored === 'en' ? stored : detectLang());
+  createRoot(document.getElementById('root')!).render(<Popup />);
+})();

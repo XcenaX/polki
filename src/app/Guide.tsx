@@ -3,10 +3,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, CircleCheck, Pin } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { LANGS, t } from '../lib/i18n';
 import { setPrefs } from '../lib/storage';
 import { MODELS } from '../lib/ai/engine';
 import { isSavable } from '../lib/model';
 import { pinLibraryTab } from './actions';
+import { chooseLang } from './lang';
 import { importOpenTabs, sortOpenTabs } from './ai';
 import { S, useStore } from './store';
 import { cls, plural, TABS } from './ui';
@@ -31,11 +33,14 @@ export function Guide() {
   const open = useStore((s) => s.guide);
   const ownPinned = useStore((s) => s.ownPinned);
   const onToolbar = useOnToolbar();
-  const [step, setStep] = useState(0);
+  const lang = useStore((s) => s.lang);
+  // Шаг 0 — выбор языка. Приложение пересобирается при смене языка, поэтому шаг держим в сторе.
+  const step = useStore((s) => s.guideStep);
+  const setStep = (n: number) => S().set({ guideStep: n });
   // Выбор на втором слайде: по умолчанию ничего не скачиваем, а если модель уже есть — раскладывает ИИ.
   const [way, setWay] = useState<'inbox' | 'ai' | null>(null);
   useEffect(() => {
-    if (open) setStep(0);
+    if (!open) S().set({ guideStep: 0 });
   }, [open]);
 
   const close = () => {
@@ -55,23 +60,41 @@ export function Guide() {
 
   const steps: Step[] = [
     {
-      art: '📚',
-      title: '«Полки» — дом для ваших вкладок',
+      art: '🌐',
+      title: t('lang.pick'),
       body: (
         <>
-          <p>Создавайте шкафы, например «Работа», «Учёба», «Отпуск», и расставляйте в них вкладки книгами. Нужное всегда найдётся поиском.</p>
+          <div className="guide-choices lang" role="radiogroup" aria-label={t('lang.title')}>
+            {LANGS.map((l) => (
+              <button key={l} type="button" id={`guide-lang-${l}`} role="radio" aria-checked={lang === l} className={cls('guide-choice', lang === l && 'on')} onClick={() => chooseLang(l)}>
+                <CircleCheck size={18} className="guide-check" aria-hidden />
+                <span className="guide-choice-art" aria-hidden>{l === 'ru' ? 'Аа' : 'Aa'}</span>
+                <strong>{t(l === 'ru' ? 'lang.ru' : 'lang.en')}</strong>
+              </button>
+            ))}
+          </div>
+          <p className="guide-note">{t('lang.hint')}</p>
+        </>
+      ),
+    },
+    {
+      art: '📚',
+      title: t('guide.welcome.title'),
+      body: (
+        <>
+          <p>{t('guide.welcome.text')}</p>
           {onToolbar === true ? (
-            <p className="guide-ok"><Check size={15} /> Значок «Полок» на панели Chrome: им сохраняют вкладку в один щелчок.</p>
+            <p className="guide-ok"><Check size={15} /> {t('guide.toolbar.ok')}</p>
           ) : (
             <p className="guide-tip">
-              Закрепите значок: нажмите <b>🧩</b> справа от адресной строки и <b>📌</b> у «Полок». Им сохраняют вкладку в один щелчок.
+              {t('guide.toolbar.tip1')}<b>🧩</b>{t('guide.toolbar.tip2')}<b>📌</b>{t('guide.toolbar.tip3')}
             </p>
           )}
           {ownPinned === false && (
             <div className="guide-pin">
-              <p>И закрепите эту вкладку, чтобы библиотека не закрылась случайно.</p>
+              <p>{t('guide.pin.text')}</p>
               <button type="button" id="guide-pin" className="btn brass small" onClick={() => void pinLibraryTab()}>
-                <Pin size={15} /> Закрепить вкладку
+                <Pin size={15} /> {t('guide.pin.btn')}
               </button>
             </div>
           )}
@@ -80,27 +103,27 @@ export function Guide() {
     },
     {
       art: '🗂️',
-      title: count ? 'Перенесём ваши вкладки?' : 'Всё готово',
+      title: count ? t('guide.move.title') : t('guide.ready.title'),
       body: count ? (
         <>
-          <p>Сейчас открыто {plural(count, TABS)}. {count === 1 ? 'Её можно сразу поставить на полку.' : 'Их можно сразу поставить на полки.'}</p>
-          <div className="guide-choices" role="radiogroup" aria-label="Как перенести вкладки">
+          <p>{t('guide.open', { tabs: plural(count, TABS) })} {count === 1 ? t('guide.open.one') : t('guide.open.many')}</p>
+          <div className="guide-choices" role="radiogroup" aria-label={t('guide.how')}>
             <button type="button" id="guide-import" role="radio" aria-checked={choice === 'inbox'} className={cls('guide-choice', choice === 'inbox' && 'on')} onClick={() => setWay('inbox')}>
               <CircleCheck size={18} className="guide-check" aria-hidden />
               <span className="guide-choice-art" aria-hidden>📥</span>
-              <strong>Всё в «Неразобранное»</strong>
-              <small>Быстро, а разложите потом сами</small>
+              <strong>{t('guide.inbox.title')}</strong>
+              <small>{t('guide.inbox.text')}</small>
             </button>
             <button type="button" id="guide-ai" role="radio" aria-checked={choice === 'ai'} className={cls('guide-choice ai', choice === 'ai' && 'on')} onClick={() => setWay('ai')}>
               <CircleCheck size={18} className="guide-check" aria-hidden />
               <span className="guide-choice-art" aria-hidden>✨</span>
-              <strong>Разложит ИИ</strong>
-              <small>{ai.ready ? 'Модель уже скачана' : `Скачает модель (${MODELS[ai.model].size} МБ) и сам создаст шкафы`}. Всё считается у вас, вкладки никуда не уходят</small>
+              <strong>{t('guide.ai.title')}</strong>
+              <small>{ai.ready ? t('guide.ai.ready') : t('guide.ai.download', { size: MODELS[ai.model].size })}{t('guide.ai.private')}</small>
             </button>
           </div>
         </>
       ) : (
-        <p>Открытых вкладок пока нет. Сохраняйте их значком «Полок» на панели Chrome или со «Стола» справа вверху.</p>
+        <p>{t('guide.empty')}</p>
       ),
     },
   ];
@@ -123,21 +146,21 @@ export function Guide() {
           <div className="guide-body">{current.body}</div>
           <div className="guide-dots" aria-hidden>
             {steps.map((s, i) => (
-              <button key={s.title} type="button" tabIndex={-1} className={cls('dot', i === step && 'on')} onClick={() => setStep(i)} />
+              <button key={i} type="button" tabIndex={-1} className={cls('dot', i === step && 'on')} onClick={() => setStep(i)} />
             ))}
           </div>
           <div className="actions-row">
             <button type="button" id="guide-next" className="btn brass" autoFocus onClick={next}>
-              {last ? (count ? 'Продолжить' : 'Начать') : 'Далее'}
+              {last ? (count ? t('guide.continue') : t('guide.start')) : t('guide.next')}
             </button>
             {step > 0 && (
               <button type="button" className="btn" onClick={() => setStep(step - 1)}>
-                Назад
+                {t('guide.back')}
               </button>
             )}
             {(!last || count > 0) && (
               <button type="button" id="guide-skip" className="btn ghost danger-less" onClick={close}>
-                Пропустить
+                {t('guide.skip')}
               </button>
             )}
           </div>
@@ -156,9 +179,9 @@ export function PinOffer() {
   return (
     <div className="pin-offer" role="note">
       <Pin size={17} aria-hidden />
-      <span>Закрепите вкладку «Полок» — библиотека всегда будет под рукой и не закроется случайно.</span>
+      <span>{t('pinoffer.text')}</span>
       <button type="button" id="pin-tab" className="btn brass small" onClick={() => void pinLibraryTab()}>
-        Закрепить
+        {t('pinoffer.pin')}
       </button>
       <button
         type="button"
@@ -169,7 +192,7 @@ export function PinOffer() {
           void setPrefs({ pinDismissed: true });
         }}
       >
-        Не сейчас
+        {t('pinoffer.later')}
       </button>
     </div>
   );

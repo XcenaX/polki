@@ -1,8 +1,13 @@
 // Темы, на которые ИИ раскладывает вкладки, когда подходящего шкафа ещё нет.
 // examples — фразы, по которым модель понимает тему; hosts — сайты, которые точно про неё.
+// label — название темы для модели (по-русски, модель многоязычная и векторы тем уже подобраны под него);
+// name — название шкафа в библиотеке на языке интерфейса.
+import { t } from '../i18n';
+
 export interface Category {
   key: string;
-  name: string;
+  label: string;
+  readonly name: string;
   icon: string;
   color: string;
   examples: string[];
@@ -12,7 +17,10 @@ export interface Category {
 export const CATEGORIES: Category[] = [
   {
     key: 'dev',
-    name: 'Разработка',
+    label: 'Разработка',
+    get name() {
+      return t('aicat.dev');
+    },
     icon: '💻',
     color: '#5b8def',
     examples: ['GitHub репозиторий', 'вопрос на Stack Overflow про JavaScript', 'документация API', 'статья про программирование на Хабре', 'npm пакет'],
@@ -20,7 +28,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'work',
-    name: 'Работа',
+    label: 'Работа',
+    get name() {
+      return t('aicat.work');
+    },
     icon: '💼',
     color: '#3f6fb5',
     examples: ['Google Таблицы отчёт', 'задача в Jira', 'заметки встречи в Notion', 'макет в Figma', 'договор документ', 'входящие почта', 'календарь встреч', 'дашборд продаж'],
@@ -28,7 +39,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'learning',
-    name: 'Учёба',
+    label: 'Учёба',
+    get name() {
+      return t('aicat.learning');
+    },
     icon: '🎓',
     color: '#9b72e8',
     examples: ['онлайн курс', 'лекция по математике', 'урок английского языка', 'статья в Википедии', 'подготовка к экзамену'],
@@ -36,7 +50,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'shopping',
-    name: 'Покупки',
+    label: 'Покупки',
+    get name() {
+      return t('aicat.shopping');
+    },
     icon: '🛍️',
     color: '#e0659c',
     examples: ['купить наушники', 'товар в корзине', 'кроссовки на маркетплейсе', 'сравнение ноутбуков', 'подарки на Новый год'],
@@ -44,7 +61,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'travel',
-    name: 'Путешествия',
+    label: 'Путешествия',
+    get name() {
+      return t('aicat.travel');
+    },
     icon: '✈️',
     color: '#2fb0bd',
     examples: ['авиабилеты', 'отель в городе', 'что посмотреть за 3 дня', 'виза для поездки', 'билеты на поезд'],
@@ -52,7 +72,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'food',
-    name: 'Кухня',
+    label: 'Кухня',
+    get name() {
+      return t('aicat.food');
+    },
     icon: '🍳',
     color: '#e0a030',
     examples: ['рецепт с фото', 'как приготовить блюдо', 'меню на неделю'],
@@ -60,7 +83,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'fun',
-    name: 'Досуг',
+    label: 'Досуг',
+    get name() {
+      return t('aicat.fun');
+    },
     icon: '🎮',
     color: '#e8706a',
     examples: ['фильм смотреть онлайн', 'сериал', 'музыка плейлист', 'компьютерная игра', 'стрим'],
@@ -68,7 +94,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'finance',
-    name: 'Финансы',
+    label: 'Финансы',
+    get name() {
+      return t('aicat.finance');
+    },
     icon: '💰',
     color: '#3fae7a',
     examples: ['налоговый вычет', 'вклад в банке', 'инвестиции', 'курс валют', 'ипотека', 'бюджет расходов'],
@@ -76,7 +105,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'health',
-    name: 'Здоровье',
+    label: 'Здоровье',
+    get name() {
+      return t('aicat.health');
+    },
     icon: '🏃',
     color: '#97a43a',
     examples: ['программа тренировок', 'правильное питание', 'запись к врачу', 'здоровый сон'],
@@ -84,7 +116,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'home',
-    name: 'Дом',
+    label: 'Дом',
+    get name() {
+      return t('aicat.home');
+    },
     icon: '🏠',
     color: '#c08457',
     examples: ['мебель для дома', 'ремонт квартиры', 'интерьер кухни', 'комнатные растения'],
@@ -92,7 +127,10 @@ export const CATEGORIES: Category[] = [
   },
   {
     key: 'news',
-    name: 'Новости',
+    label: 'Новости',
+    get name() {
+      return t('aicat.news');
+    },
     icon: '📰',
     color: '#8f96a3',
     examples: ['новости дня', 'статья в газете', 'последние события'],

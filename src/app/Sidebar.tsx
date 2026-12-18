@@ -3,7 +3,8 @@ import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Archive, Library, Pencil, Plus, Settings, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { linkCount, type Section } from '../lib/model';
+import { t } from '../lib/i18n';
+import { linkCount, sectionTitle, type Section } from '../lib/model';
 import { go } from './actions';
 import { did, safeVertical } from './dnd';
 import { useBackup } from './Backup';
@@ -17,21 +18,21 @@ export function Sidebar() {
   const view = useStore((s) => s.view);
   const warn = backupWarn(useBackup());
   return (
-    <nav className="catalog" aria-label="Каталог">
+    <nav className="catalog" aria-label={t('sidebar.catalog')}>
       <div className="brand">
         <img src="icons/128.png" alt="" />
-        <strong>Полки</strong>
+        <strong>{t('common.brand')}</strong>
       </div>
 
       <ul className="views">
-        <ViewItem id="all" icon={Library} label="Вся библиотека" count={linkCount(lib.groups)} active={view === 'all'} />
-        <ViewItem id="trash" icon={Archive} label="Архив" count={lib.trash.length} active={view === 'trash'} droppable />
-        <ViewItem id="settings" icon={Settings} label="Настройки" active={view === 'settings'} dot={warn ? 'Резервные копии выключены или давно не делались' : undefined} />
+        <ViewItem id="all" icon={Library} label={t('common.allLibrary')} count={linkCount(lib.groups)} active={view === 'all'} />
+        <ViewItem id="trash" icon={Archive} label={t('common.archive')} count={lib.trash.length} active={view === 'trash'} droppable />
+        <ViewItem id="settings" icon={Settings} label={t('common.settings')} active={view === 'settings'} dot={warn ? t('sidebar.backupWarn') : undefined} />
       </ul>
 
       <div className="catalog-label">
-        <span>Каталог</span>
-        <IconButton id="add-section" icon={Plus} label="Новый шкаф" onClick={() => S().set({ dialog: { kind: 'section' } })} />
+        <span>{t('sidebar.catalog')}</span>
+        <IconButton id="add-section" icon={Plus} label={t('sidebar.newSection')} onClick={() => S().set({ dialog: { kind: 'section' } })} />
       </div>
       <SortableContext items={lib.sections.map((s) => did('drawer', s.id))} strategy={safeVertical}>
         <ul className="drawers">
@@ -43,7 +44,7 @@ export function Sidebar() {
 
       <button type="button" id="contacts" className="view-item dev-contacts" onClick={() => S().set({ dialog: { kind: 'contacts' } })}>
         <img src="icons/telegram.svg" alt="" />
-        <span className="label">Обратная связь</span>
+        <span className="label">{t('sidebar.feedback')}</span>
       </button>
     </nav>
   );
@@ -92,7 +93,7 @@ function Drawer({ section, count, open }: { section: Section; count: number; ope
       ref={setNodeRef}
       style={style}
       className={cls('drawer', open && 'open', isDragging && 'ghost', isOver && carrying && 'drop-target')}
-      title={section.name}
+      title={sectionTitle(section)}
       {...attributes}
       {...listeners}
       onClick={() => go(section.id)}
@@ -103,12 +104,12 @@ function Drawer({ section, count, open }: { section: Section; count: number; ope
     >
       <span className="drawer-label">
         <span className="d-emoji">{section.icon}</span>
-        <span className="name">{section.name}</span>
+        <span className="name">{sectionTitle(section)}</span>
       </span>
-      <span className="knob" title={`Ссылок: ${count}`}>{count}</span>
+      <span className="knob" title={t('sidebar.linksCount', { n: count })}>{count}</span>
       <IconButton
         icon={Pencil}
-        label="Изменить шкаф"
+        label={t('sidebar.editSection')}
         className="drawer-edit"
         size={14}
         onClick={(e) => {

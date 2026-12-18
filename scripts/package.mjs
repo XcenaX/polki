@@ -22,7 +22,24 @@ const manifestPath = path.join(stage, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 delete manifest.key;
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-if (manifest.description.length > 132) throw new Error(`Описание в manifest.json длиннее 132 символов: ${manifest.description.length}`);
+// Описание в магазине — до 132 символов. Если оно из _locales, проверяем каждый язык.
+const descriptions = { manifest: manifest.description };
+const localesDir = path.join(stage, '_locales');
+if (fs.existsSync(localesDir)) {
+  if (!manifest.default_locale) throw new Error('Есть _locales, но в manifest.json нет default_locale');
+  for (const lang of fs.readdirSync(localesDir)) {
+    const messages = JSON.parse(fs.readFileSync(path.join(localesDir, lang, 'messages.json'), 'utf8'));
+    for (const field of ['name', 'short_name', 'description']) {
+      const ref = /^__MSG_(\w+)__$/.exec(manifest[field] ?? '')?.[1];
+      if (ref && !messages[ref]) throw new Error(`В _locales/${lang} нет строки ${ref} для поля ${field}`);
+    }
+    const ref = /^__MSG_(\w+)__$/.exec(manifest.description)?.[1];
+    if (ref) descriptions[lang] = messages[ref].message;
+  }
+}
+for (const [lang, text] of Object.entries(descriptions)) {
+  if (text.length > 132) throw new Error(`Описание (${lang}) длиннее 132 символов: ${text.length}`);
+}
 
 const files = [];
 (function walk(dir) {

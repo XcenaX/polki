@@ -10,7 +10,7 @@ import {
 import { SettingsView } from './Settings';
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
-  host, INBOX, linkCount, titleOf, type Book, type Link, type Section,
+  host, INBOX, linkCount, sectionTitle, titleOf, type Book, type Link, type Section,
 } from '../lib/model';
 import {
   askDeleteSection, emptyTrash, go, newBook, openBook, openLink, pickTabs, pinBook, purge, removeBook, removeLink, renameBook,
@@ -20,11 +20,12 @@ import { did, safeRect, safeVertical } from './dnd';
 import { carryingInto, insertingBefore, useDrag } from './dragState';
 import { useNearViewport } from './near';
 import { S, useStore } from './store';
-import { agoPhrase, BOOKS, cls, Favicon, formatDate, IconButton, InlineEdit, LINKS, plural } from './ui';
+import { agoPhrase, cls, Favicon, formatDate, IconButton, InlineEdit } from './ui';
+import { t } from '../lib/i18n';
 
 function matchLinks(book: Book, q: string): Link[] | null {
   if (!q) return book.links;
-  const has = (...texts: string[]) => texts.some((t) => t && t.toLowerCase().includes(q));
+  const has = (...texts: string[]) => texts.some((s) => s && s.toLowerCase().includes(q));
   if (has(titleOf(book), book.note)) return book.links;
   const links = book.links.filter((l) => has(l.title, l.url, l.note));
   return links.length ? links : null;
@@ -53,8 +54,8 @@ export function Stacks() {
   }
 
   if (!cases.length) {
-    if (q) return <Empty icon="🔍" title="Ничего не нашлось" text="Попробуйте другое слово — ищу по названиям, адресам и заметкам." />;
-    return <Empty icon="📚" title="Библиотека пуста" text="Откройте «Стол» и расставьте вкладки по полкам." />;
+    if (q) return <Empty icon="🔍" title={t('stacks.notFound')} text={t('stacks.notFoundText')} />;
+    return <Empty icon="📚" title={t('stacks.emptyTitle')} text={t('stacks.emptyText')} />;
   }
 
   const movable = view === 'all' && !q;
@@ -117,7 +118,7 @@ function Case({ section, own, items, movable, slot, folded, eager }: {
       <div className="case-head">
         <div
           className={cls('plaque', movable && 'movable')}
-          title={(collapsed ? 'Нажмите, чтобы развернуть шкаф' : 'Нажмите, чтобы свернуть шкаф') + (movable ? ' · потяните, чтобы переставить' : '')}
+          title={t(collapsed ? 'stacks.expandHint' : 'stacks.collapseHint') + (movable ? t('stacks.dragHint') : '')}
           {...sortable.attributes}
           {...sortable.listeners}
           aria-expanded={!collapsed}
@@ -128,15 +129,15 @@ function Case({ section, own, items, movable, slot, folded, eager }: {
           }}
         >
           <span className="emoji-chip">{section.icon}</span>
-          <h2>{section.name}</h2>
+          <h2>{sectionTitle(section)}</h2>
           <ChevronDown className="plaque-caret" size={17} aria-hidden />
         </div>
         <span className="case-meta">
-          {plural(own.length, BOOKS)} · {plural(linkCount(own), LINKS)}
+          {t('stacks.nBooks', own.length)} · {t('stacks.nLinks', linkCount(own))}
         </span>
         <span className="spacer" />
         <button type="button" className="btn ghost small" onClick={() => newBook(section.id)}>
-          <Plus size={16} /> Книга
+          <Plus size={16} /> {t('stacks.addBook')}
         </button>
         <CaseMenu section={section} collapsed={collapsed} single={view === section.id} />
       </div>
@@ -161,36 +162,36 @@ function CaseMenu({ section, collapsed, single }: { section: Section; collapsed:
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild>
-        <button type="button" className="icon-btn case-menu" title="Действия со шкафом" aria-label="Действия со шкафом">
+        <button type="button" className="icon-btn case-menu" title={t('stacks.caseMenu')} aria-label={t('stacks.caseMenu')}>
           <Ellipsis size={18} aria-hidden />
         </button>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content className="menu" align="end" sideOffset={6} onCloseAutoFocus={(e) => e.preventDefault()}>
           <Menu.Item className="menu-item" onSelect={() => S().set({ dialog: { kind: 'section', sectionId: section.id } })}>
-            <Pencil size={15} /> Название, значок, цвет…
+            <Pencil size={15} /> {t('stacks.caseEdit')}
           </Menu.Item>
           <Menu.Item className="menu-item" onSelect={() => newBook(section.id)}>
-            <Plus size={15} /> Новая книга
+            <Plus size={15} /> {t('stacks.newBook')}
           </Menu.Item>
           <Menu.Item className="menu-item" onSelect={() => toggleSection(section.id)}>
-            {collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />} {collapsed ? 'Развернуть' : 'Свернуть'}
+            {collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />} {t(collapsed ? 'stacks.expand' : 'stacks.collapse')}
           </Menu.Item>
           {!single && (
             <Menu.Item className="menu-item" onSelect={() => go(section.id)}>
-              <BookOpen size={15} /> Показать только этот шкаф
+              <BookOpen size={15} /> {t('stacks.onlyThis')}
             </Menu.Item>
           )}
           {section.id === INBOX && (
             <Menu.Item id="ai-sort-menu" className="menu-item" onSelect={() => (S().ai.ready ? void import('./ai').then((m) => m.sortInbox()) : S().set({ dialog: { kind: 'ai' } }))}>
-              <Sparkles size={15} /> Разложить по полкам с ИИ
+              <Sparkles size={15} /> {t('stacks.aiSort')}
             </Menu.Item>
           )}
           {section.id !== INBOX && (
             <>
               <Menu.Separator className="menu-sep" />
               <Menu.Item className="menu-item danger" onSelect={() => askDeleteSection(section.id)}>
-                <Trash2 size={15} /> Удалить шкаф
+                <Trash2 size={15} /> {t('stacks.deleteCase')}
               </Menu.Item>
             </>
           )}
@@ -207,8 +208,8 @@ function NewBookSlot({ section }: { section: Section }) {
   return (
     <button ref={drop.setNodeRef} type="button" className={cls('book-slot', hot && 'drop-target')} onClick={() => newBook(section.id)}>
       <Plus size={26} />
-      <strong>Новая книга</strong>
-      <small>или перетащите сюда вкладку, ссылку или книгу</small>
+      <strong>{t('stacks.newBook')}</strong>
+      <small>{t('stacks.slotHint')}</small>
     </button>
   );
 }
@@ -267,31 +268,31 @@ const BookCard = memo(function BookCard({ book, links, eager }: { book: Book; li
         {editing ? (
           <InlineEdit
             value={book.name}
-            placeholder="Название книги"
+            placeholder={t('stacks.bookName')}
             onDone={(value) => {
               setEditing(false);
               if (value !== null && value !== book.name) renameBook(book.id, value);
             }}
           />
         ) : (
-          <h3 className={cls('title', !book.name && 'auto')} title="Нажмите, чтобы переименовать" onClick={() => setEditing(true)}>
+          <h3 className={cls('title', !book.name && 'auto')} title={t('stacks.renameHint')} onClick={() => setEditing(true)}>
             {titleOf(book)}
           </h3>
         )}
         <div className="cover-meta">
           {searching && links.length !== book.links.length
-            ? `найдено ${links.length} из ${book.links.length}`
-            : `${plural(book.links.length, LINKS)} · с ${formatDate(book.created)}`}
+            ? t('stacks.found', { n: links.length, total: book.links.length })
+            : `${t('stacks.nLinks', book.links.length)} · ${t('stacks.since', { date: formatDate(book.created) })}`}
         </div>
         <div className="cover-actions">
           <IconButton
             icon={Bookmark}
-            label={book.pinned ? 'Убрать закладку' : 'Заложить закладку'}
+            label={t(book.pinned ? 'stacks.unpin' : 'stacks.pin')}
             pressed={book.pinned}
             className={cls('pin-btn', book.pinned && 'on')}
             onClick={() => pinBook(book.id, !book.pinned)}
           />
-          <IconButton icon={ExternalLink} label="Открыть все" onClick={() => openBook(book)} />
+          <IconButton icon={ExternalLink} label={t('stacks.openAll')} onClick={() => openBook(book)} />
           <BookMenu book={book} />
         </div>
       </header>
@@ -305,9 +306,9 @@ const BookCard = memo(function BookCard({ book, links, eager }: { book: Book; li
           ))}
           {!book.links.length && (
             <li className="toc-empty">
-              Чистые страницы.
+              {t('stacks.blankPages')}
               <br />
-              Перетащите сюда вкладку со стола.
+              {t('stacks.blankHint')}
             </li>
           )}
         </ol>
@@ -315,7 +316,7 @@ const BookCard = memo(function BookCard({ book, links, eager }: { book: Book; li
 
       <footer className="book-foot">
         <button type="button" className="add-slot" onClick={() => pickTabs(book.id)} onPointerDown={(e) => e.stopPropagation()}>
-          <Plus size={15} /> Добавить вкладку
+          <Plus size={15} /> {t('stacks.addTab')}
         </button>
       </footer>
     </article>
@@ -326,27 +327,27 @@ function BookMenu({ book }: { book: Book }) {
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild>
-        <button type="button" className="icon-btn" title="Ещё" aria-label="Ещё" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <button type="button" className="icon-btn" title={t('stacks.more')} aria-label={t('stacks.more')} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <Ellipsis size={16} aria-hidden />
         </button>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content className="menu" align="end" sideOffset={6} onCloseAutoFocus={(e) => e.preventDefault()}>
           <Menu.Item className="menu-item" onSelect={() => openBook(book)}>
-            <BookOpen size={15} /> Открыть все вкладки
+            <BookOpen size={15} /> {t('stacks.openAllTabs')}
           </Menu.Item>
           <Menu.Item className="menu-item" onSelect={() => pickTabs(book.id)}>
-            <Plus size={15} /> Добавить открытые вкладки
+            <Plus size={15} /> {t('stacks.addOpenTabs')}
           </Menu.Item>
           <Menu.Item className="menu-item" onSelect={() => pinBook(book.id, !book.pinned)}>
-            <Bookmark size={15} /> {book.pinned ? 'Убрать закладку' : 'Заложить закладку'}
+            <Bookmark size={15} /> {t(book.pinned ? 'stacks.unpin' : 'stacks.pin')}
           </Menu.Item>
           <Menu.Item className="menu-item" onSelect={() => S().set({ dialog: { kind: 'book', bookId: book.id } })}>
-            <Pencil size={15} /> Обложка, раздел, заметка…
+            <Pencil size={15} /> {t('stacks.bookEdit')}
           </Menu.Item>
           <Menu.Separator className="menu-sep" />
           <Menu.Item className="menu-item danger" onSelect={() => removeBook(book.id)}>
-            <Archive size={15} /> Убрать в архив
+            <Archive size={15} /> {t('stacks.toArchive')}
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>
@@ -391,8 +392,8 @@ const Entry = memo(function Entry({ bookId, link }: { bookId: string; link: Link
       </div>
       {link.note && <div className="entry-note">{link.note}</div>}
       <span className="entry-actions">
-        <IconButton icon={Pencil} label="Название и заметка" size={14} onClick={() => S().set({ dialog: { kind: 'link', bookId, linkId: link.id } })} />
-        <IconButton icon={X} label="Убрать ссылку" size={15} className="danger" onClick={() => removeLink(bookId, link.id)} />
+        <IconButton icon={Pencil} label={t('stacks.linkEdit')} size={14} onClick={() => S().set({ dialog: { kind: 'link', bookId, linkId: link.id } })} />
+        <IconButton icon={X} label={t('stacks.removeLink')} size={15} className="danger" onClick={() => removeLink(bookId, link.id)} />
       </span>
     </li>
   );
@@ -401,14 +402,14 @@ const Entry = memo(function Entry({ bookId, link }: { bookId: string; link: Link
 function TrashView() {
   const lib = useStore((s) => s.lib);
   if (!lib.trash.length) {
-    return <Empty icon="🗃️" title="Архив пуст" text="Сюда попадают убранные книги и ссылки. Они хранятся 30 дней, их можно вернуть на полку. Перетащите книгу или ссылку на «Архив» в каталоге, чтобы убрать её." />;
+    return <Empty icon="🗃️" title={t('stacks.archiveEmpty')} text={t('stacks.archiveEmptyText')} />;
   }
   return (
     <div className="trash">
       <div className="trash-bar">
-        <p>Архив хранится 30 дней, потом очищается сам.</p>
+        <p>{t('stacks.archiveKeeps')}</p>
         <button type="button" className="btn danger" onClick={emptyTrash}>
-          <Trash2 size={16} /> Очистить архив
+          <Trash2 size={16} /> {t('stacks.emptyArchive')}
         </button>
       </div>
       <ul className="trash-list">
@@ -419,16 +420,16 @@ function TrashView() {
               <strong>{item.book ? titleOf(item.book) : item.link?.title}</strong>
               <small>
                 {item.book
-                  ? `${plural(item.book.links.length, LINKS)} · из шкафа «${sectionName(lib, item.book.sectionId) || 'удалён'}»`
-                  : `из книги «${item.bookName ?? ''}»`}
-                {' · убрано '}
+                  ? `${t('stacks.nLinks', item.book.links.length)} · ${t('stacks.fromCase', { name: sectionName(lib, item.book.sectionId) || t('stacks.caseDeleted') })}`
+                  : t('stacks.fromBook', { name: item.bookName ?? '' })}
+                {t('stacks.removedAgo')}
                 {agoPhrase(item.deletedAt)}
               </small>
             </div>
             <button type="button" className="btn small" onClick={() => restore(item.id)}>
-              <RotateCcw size={15} /> Вернуть
+              <RotateCcw size={15} /> {t('stacks.restore')}
             </button>
-            <IconButton icon={X} label="Удалить навсегда" className="danger" onClick={() => purge(item.id)} />
+            <IconButton icon={X} label={t('stacks.purge')} className="danger" onClick={() => purge(item.id)} />
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@
 // Файл на диске переживает то, от чего не спасает хранилище расширения: сбой браузера, сброс профиля,
 // неудачное обновление. Пишет фоновый скрипт (по расписанию и перед обновлением расширения).
 // Разрешение «downloads» необязательное: его просят по кнопке, чтобы обновление не отключало расширение.
+import { t } from './i18n';
 import { DAY } from './model';
 import { KEY } from './storage';
 
@@ -69,9 +70,9 @@ export interface BackupResult {
 }
 
 export async function writeBackup(reason: BackupReason): Promise<BackupResult> {
-  if (!(await hasDownloads())) return { ok: false, error: 'Нет разрешения на сохранение файлов' };
+  if (!(await hasDownloads())) return { ok: false, error: t('backupfile.noPermission') };
   const lib = (await chrome.storage.local.get(KEY))[KEY] as { rev?: string } | undefined;
-  if (!lib) return { ok: false, error: 'Библиотека ещё не создана' };
+  if (!lib) return { ok: false, error: t('backupfile.noLibrary') };
   const settings = await getBackup();
   const now = Date.now();
   // По расписанию сохраняем только если библиотека менялась с прошлой копии.
@@ -99,7 +100,7 @@ export async function writeBackup(reason: BackupReason): Promise<BackupResult> {
       if (!item || item.state !== 'in_progress') break;
       await new Promise((r) => setTimeout(r, 100));
     }
-    if (!item || item.state !== 'complete') throw new Error(item?.error ? `ошибка загрузки: ${item.error}` : 'файл не сохранился');
+    if (!item || item.state !== 'complete') throw new Error(item?.error ? t('backupfile.downloadError', { error: item.error }) : t('backupfile.notSaved'));
 
     // Храним последние N копий, старые удаляем с диска.
     const files = [...settings.files, { id, at: now, name: item.filename }];

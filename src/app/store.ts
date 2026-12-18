@@ -2,6 +2,7 @@ import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
 import type { ModelKey } from '../lib/ai/engine';
 import type { Plan } from '../lib/ai/plan';
+import { getLang, type Lang } from '../lib/i18n';
 import { emptyLibrary, type Library } from '../lib/model';
 import { saveLibrary } from '../lib/storage';
 
@@ -61,10 +62,12 @@ export interface Store {
   dialog: DialogState | null;
   palette: boolean;
   guide: boolean;
+  guideStep: number;
   ownPinned: boolean | null;
   pinDismissed: boolean;
   backupNudgeDismissed: boolean;
   theme: 'light' | 'dark';
+  lang: Lang;
   ai: AiState;
   update: (mutate: (lib: Library) => void, message?: string) => void;
   replace: (lib: Library) => void;
@@ -86,10 +89,12 @@ export const useStore = create<Store>()((set, get) => ({
   dialog: null,
   palette: false,
   guide: false,
+  guideStep: 0,
   ownPinned: null,
   pinDismissed: false,
   backupNudgeDismissed: false,
   theme: 'dark',
+  lang: getLang(),
   ai: { model: 'small', ready: false, progress: null, busy: null, suggest: true, error: null },
 
   // Любое изменение библиотеки идёт здесь. immer копирует только изменённые книги и шкафы,

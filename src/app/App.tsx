@@ -1,5 +1,7 @@
 import { CircleCheck, Command, PanelRight, Search } from 'lucide-react';
 import { useEffect } from 'react';
+import { sectionTitle } from '../lib/model';
+import { t } from '../lib/i18n';
 import { setDesk } from './actions';
 import { Desk } from './Desk';
 import { BackupNudge, backupActive, useBackup } from './Backup';
@@ -62,16 +64,16 @@ function Topbar({ openCount }: { openCount: number }) {
   const section = lib.sections.find((s) => s.id === view);
 
   let icon = '📚';
-  let title = 'Вся библиотека';
+  let title = t('common.allLibrary');
   if (section) {
     icon = section.icon;
-    title = section.name;
+    title = sectionTitle(section);
   } else if (view === 'trash') {
     icon = '🗃️';
-    title = 'Архив';
+    title = t('common.archive');
   } else if (view === 'settings') {
     icon = '⚙️';
-    title = 'Настройки';
+    title = t('common.settings');
   }
 
   return (
@@ -87,7 +89,7 @@ function Topbar({ openCount }: { openCount: number }) {
         <input
           id="search"
           type="search"
-          placeholder="Искать на полках"
+          placeholder={t('app.searchPlaceholder')}
           autoComplete="off"
           value={query}
           onChange={(e) => S().set({ query: e.target.value })}
@@ -95,11 +97,11 @@ function Topbar({ openCount }: { openCount: number }) {
         />
         <kbd>/</kbd>
       </label>
-      <button type="button" id="palette-btn" className="btn quiet-btn" title="Быстрый переход: книги, ссылки, действия" onClick={() => S().set({ palette: true })}>
+      <button type="button" id="palette-btn" className="btn quiet-btn" title={t('app.paletteTitle')} onClick={() => S().set({ palette: true })}>
         <Command size={15} /> <kbd>Ctrl K</kbd>
       </button>
       <button type="button" id="toggle-desk" className={cls('btn brass', deskOpen && 'pressed')} aria-pressed={deskOpen} onClick={() => setDesk(!deskOpen)}>
-        <PanelRight size={17} /> Стол
+        <PanelRight size={17} /> {t('common.desk')}
         {openCount > 0 && (
           <span className="badge" id="open-count">
             {openCount}
@@ -124,7 +126,7 @@ function Toast() {
       <span id="toast-text">{toast.text}</span>
       {toast.undo && (
         <button type="button" id="undo" onClick={() => S().undoLast()}>
-          Отменить
+          {t('app.undo')}
         </button>
       )}
     </div>

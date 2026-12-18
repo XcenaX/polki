@@ -44,10 +44,11 @@ export interface Prefs {
   popupClose?: boolean;
   aiModel?: 'small';
   aiSuggest?: boolean;
+  lang?: 'ru' | 'en';
 }
 
 export async function getPrefs(): Promise<Prefs> {
-  return (await chrome.storage.local.get(['theme', 'deskOpen', 'recent', 'guideSeen', 'pinLibrary', 'pinDismissed', 'backupNudgeDismissed', 'popupClose', 'aiModel', 'aiSuggest'])) as Prefs;
+  return (await chrome.storage.local.get(['theme', 'deskOpen', 'recent', 'guideSeen', 'pinLibrary', 'pinDismissed', 'backupNudgeDismissed', 'popupClose', 'aiModel', 'aiSuggest', 'lang'])) as Prefs;
 }
 
 // Недавние книги — первыми в списках «Куда поставить?».

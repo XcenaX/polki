@@ -97,3 +97,40 @@
 1. Поднять `version` в `public/manifest.json` (и в `package.json`).
 2. `npm run package`.
 3. В карточке → «Package» → «Upload new package» → отправить на проверку.
+
+## English listing (Store listing → язык English)
+
+Пакет с версии 2.3.0 содержит `_locales/ru` и `_locales/en`, поэтому в кабинете вверху карточки появляется выбор языка.
+Название и краткое описание магазин берёт из `_locales/<язык>/messages.json`. Подробное описание и скриншоты для каждого языка вставляются вручную (API их не меняет).
+
+**Name:** Polki — Tab Manager (из пакета)
+
+**Summary** (из пакета):
+
+> Tab manager: save tabs into bookcases and books, search and drag them around. A OneTab alternative, no account, with backups.
+
+**Detailed description:**
+
+```
+Polki is a tab manager and a friendly OneTab alternative: save your open tabs into groups and sections, find them with search and get back to them in one click. Saved tabs live like a home library: sections are bookcases, tab groups are books on the shelves, and links are the table of contents.
+
+• Save a tab in two clicks: toolbar icon → find a book by search → Enter. Or save the whole window at once.
+• The Desk: all your open tabs right next to the library. Click a tab and pick a book, or drag it onto a shelf.
+• Drag everything: books between shelves, links between books, whole bookcases.
+• Quick jump with Ctrl+K: to any book, link or action. Search titles, addresses and notes with the / key.
+• Notes on books and links, colored covers, a ribbon bookmark for important books.
+• Smart sort: a small AI model runs right in your browser, sorts tabs into bookcases and books and suggests where to put a new one. Downloaded on demand, your tabs never leave your computer.
+• Backups: once a day the library is saved as a file on disk, so your tabs survive even if the browser wipes extension data. A copy is also made before every update.
+• Archive: removed items are kept for 30 days and can be restored. Any action can be undone.
+• Night and day halls (dark and light themes).
+• Import from OneTab and export the library to a file.
+• Russian and English interface, a short guide on first run.
+
+Privacy: everything stays in your browser. The extension sends nothing anywhere: no analytics, no ads, no trackers.
+
+Open source: https://github.com/XcenaX/polki
+```
+
+В русское подробное описание добавить пункт: «• Интерфейс на русском и английском.»
+
+**Screenshots:** пока общие (русский интерфейс). Английские можно снять `node tests/i18n-shots.mjs dist` (папка `reports/i18n`), но для карточки нужен английский демо-набор вкладок.

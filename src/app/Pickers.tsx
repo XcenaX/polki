@@ -9,7 +9,8 @@ import type { Suggestion } from '../lib/ai/suggest';
 import { addTabs, addTabsToNewShelf, type TabInfo } from './actions';
 import { BookChooser } from './BookChooser';
 import { useStore } from './store';
-import { Favicon, plural, TABS, wordsFilter } from './ui';
+import { Favicon, wordsFilter } from './ui';
+import { t } from '../lib/i18n';
 
 function SearchInput({ placeholder }: { placeholder: string }) {
   return (
@@ -20,7 +21,7 @@ function SearchInput({ placeholder }: { placeholder: string }) {
   );
 }
 
-const Hint = () => <p className="chooser-hint">↑ ↓ выбрать · Enter — готово · Esc — закрыть</p>;
+const Hint = () => <p className="chooser-hint">{t('pickers.hint')}</p>;
 
 export function PlaceForm({ tabs, close }: { tabs: TabInfo[]; close: () => void }) {
   const lib = useStore((s) => s.lib);
@@ -37,15 +38,15 @@ export function PlaceForm({ tabs, close }: { tabs: TabInfo[]; close: () => void 
   }, [ready, tabs]);
   return (
     <div className="chooser">
-      <Dialog.Title>Куда поставить?</Dialog.Title>
+      <Dialog.Title>{t('pickers.placeTitle')}</Dialog.Title>
       <div className="chooser-what">
         {tabs.length === 1 ? <Favicon url={tabs[0].url} /> : <Layers size={16} />}
-        <span>{tabs.length === 1 ? tabs[0].title : plural(tabs.length, TABS)}</span>
+        <span>{tabs.length === 1 ? tabs[0].title : t('pickers.nTabs', tabs.length)}</span>
       </div>
       <BookChooser
         lib={lib}
         recent={recent}
-        urls={new Set(tabs.map((t) => t.url))}
+        urls={new Set(tabs.map((tab) => tab.url))}
         suggestions={suggestions}
         onCreate={(shelf) => {
           close();
@@ -67,44 +68,44 @@ export function PickTabsForm({ bookId, close }: { bookId: string; close: () => v
   const book = lib.groups.find((g) => g.id === bookId);
   if (!book) return null;
   const saved = new Set(book.links.map((l) => l.url));
-  const fresh = openTabs.filter((t) => !saved.has(t.url));
+  const fresh = openTabs.filter((tab) => !saved.has(tab.url));
   const add = (tabs: TabInfo[]) => {
     close();
     addTabs(tabs, bookId);
   };
-  const windows = [...new Set(openTabs.map((t) => t.window))];
+  const windows = [...new Set(openTabs.map((tab) => tab.window))];
 
   return (
     <div className="chooser">
-      <Dialog.Title>Добавить в «{titleOf(book)}»</Dialog.Title>
-      <Command label="Открытые вкладки" loop filter={wordsFilter}>
-        <SearchInput placeholder="Найти среди открытых вкладок…" />
+      <Dialog.Title>{t('pickers.addTo', { name: titleOf(book) })}</Dialog.Title>
+      <Command label={t('pickers.openTabs')} loop filter={wordsFilter}>
+        <SearchInput placeholder={t('pickers.searchTabs')} />
         <Command.List>
-          <Command.Empty>{openTabs.length ? 'Ничего не нашлось' : 'Открытых вкладок нет'}</Command.Empty>
+          <Command.Empty>{t(openTabs.length ? 'pickers.notFound' : 'pickers.noTabs')}</Command.Empty>
           {fresh.length > 1 && (
-            <Command.Group heading="Сразу все">
-              <Command.Item value="все открытые вкладки сразу" onSelect={() => add(fresh)}>
+            <Command.Group heading={t('pickers.allAtOnce')}>
+              <Command.Item value={`все открытые вкладки сразу ${t('pickers.allOpenTabs').toLowerCase()}`} onSelect={() => add(fresh)}>
                 <Layers size={16} />
-                <span className="cmd-title">Все открытые вкладки</span>
-                <span className="cmd-sub">{plural(fresh.length, TABS)}</span>
+                <span className="cmd-title">{t('pickers.allOpenTabs')}</span>
+                <span className="cmd-sub">{t('pickers.nTabs', fresh.length)}</span>
               </Command.Item>
             </Command.Group>
           )}
           {windows.map((w) => (
-            <Command.Group key={w} heading={windows.length > 1 ? `Окно ${w + 1}` : 'Открытые вкладки'}>
+            <Command.Group key={w} heading={windows.length > 1 ? t('pickers.window', { n: w + 1 }) : t('pickers.openTabs')}>
               {openTabs
-                .filter((t) => t.window === w)
-                .map((t) => (
-                  <Command.Item key={t.tabId} value={`${t.title} ${t.url} ${t.tabId}`} onSelect={() => add([t])}>
-                    <Favicon url={t.url} />
-                    <span className="cmd-title">{t.title}</span>
+                .filter((tab) => tab.window === w)
+                .map((tab) => (
+                  <Command.Item key={tab.tabId} value={`${tab.title} ${tab.url} ${tab.tabId}`} onSelect={() => add([tab])}>
+                    <Favicon url={tab.url} />
+                    <span className="cmd-title">{tab.title}</span>
                     <span className="cmd-sub">
-                      {saved.has(t.url) ? (
+                      {saved.has(tab.url) ? (
                         <>
-                          <Check size={13} /> уже в книге
+                          <Check size={13} /> {t('pickers.inBook')}
                         </>
                       ) : (
-                        host(t.url)
+                        host(tab.url)
                       )}
                     </span>
                   </Command.Item>

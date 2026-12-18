@@ -3,6 +3,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import { Check, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { t } from '../lib/i18n';
 import { host } from '../lib/model';
 import { placeTabs, setDesk, type TabInfo } from './actions';
 import { did } from './dnd';
@@ -20,18 +21,18 @@ export function Desk({ windows }: { windows: TabInfo[][] }) {
     .filter((w) => w.tabs.length);
 
   return (
-    <aside className="desk" aria-label="Стол">
+    <aside className="desk" aria-label={t('common.desk')}>
       <div className="desk-head">
         <div>
-          <h2>Стол</h2>
-          <p>Открытые вкладки браузера</p>
+          <h2>{t('common.desk')}</h2>
+          <p>{t('desk.subtitle')}</p>
         </div>
-        <IconButton id="close-desk" icon={X} label="Убрать стол" size={18} onClick={() => setDesk(false)} />
+        <IconButton id="close-desk" icon={X} label={t('desk.close')} size={18} onClick={() => setDesk(false)} />
       </div>
 
       <label className="search small">
         <Search size={15} aria-hidden />
-        <input id="tab-filter" type="search" placeholder="Найти среди открытых" autoComplete="off" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input id="tab-filter" type="search" placeholder={t('desk.filter')} autoComplete="off" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </label>
 
       <div className="slips">
@@ -39,10 +40,10 @@ export function Desk({ windows }: { windows: TabInfo[][] }) {
           <div className="window" key={index}>
             <div className="window-head">
               <span>
-                Окно {index + 1} · {plural(tabs.length, TABS)}
+                {t('desk.window', { n: index + 1 })} · {plural(tabs.length, TABS)}
               </span>
               <button type="button" className="link-btn" onClick={() => placeTabs(tabs)}>
-                Все в книгу
+                {t('desk.allToBook')}
               </button>
             </div>
             {tabs.map((tab) => (
@@ -50,7 +51,7 @@ export function Desk({ windows }: { windows: TabInfo[][] }) {
             ))}
           </div>
         ))}
-        {!shown.length && <p className="desk-empty">{f ? 'Таких вкладок нет.' : 'Стол пуст: открытых вкладок нет.'}</p>}
+        {!shown.length && <p className="desk-empty">{f ? t('desk.noMatch') : t('desk.empty')}</p>}
       </div>
     </aside>
   );
@@ -74,7 +75,7 @@ function Slip({ tab, saved }: { tab: TabInfo; saved: boolean }) {
         <span className="slip-host">{host(tab.url)}</span>
       </span>
       {saved ? (
-        <span className="saved" title="Уже стоит на полке">
+        <span className="saved" title={t('desk.saved')}>
           <Check size={16} />
         </span>
       ) : (

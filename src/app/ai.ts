@@ -3,6 +3,7 @@
 import { CATEGORIES } from '../lib/ai/categories';
 import { embed, isDownloaded, loadModel, MODELS, removeModel, type ModelKey } from '../lib/ai/engine';
 import { categoryTexts, dot, itemText, makePlan, mean, type Plan, type PlanItem, type PlanTarget, type Vec } from '../lib/ai/plan';
+import { t } from '../lib/i18n';
 import { INBOX, isSavable, makeBook, makeLink, uid, type Library } from '../lib/model';
 import { setPrefs } from '../lib/storage';
 import { INDEX_KEY, suggestPlaces, updateIndex, type Suggestion } from '../lib/ai/suggest';
@@ -26,7 +27,7 @@ export async function downloadModel(key: ModelKey = S().ai.model): Promise<boole
     return true;
   } catch (error) {
     patch({ progress: null, error: (error as Error)?.message ?? String(error) });
-    S().notify('Не удалось скачать модель. Проверьте интернет и попробуйте ещё раз');
+    S().notify(t('ai.downloadFailed'));
     return false;
   }
 }
@@ -37,7 +38,7 @@ export async function deleteModel(key: ModelKey = S().ai.model) {
   await chrome.storage.local.remove(INDEX_KEY);
   vectors.clear();
   patch({ ready: false });
-  S().notify(`Модель ИИ удалена, освобождено ${MODELS[key].size} МБ`);
+  S().notify(t('ai.deleted', { size: MODELS[key].size }));
 }
 
 export function setAiSuggest(on: boolean) {
@@ -77,12 +78,18 @@ async function targetsFor(lib: Library): Promise<PlanTarget[]> {
   const cats = categoryTexts();
   const flat = cats.flatMap((texts, ci) => texts.map((text, ti) => ({ key: `cat:${ci}:${ti}`, text })));
   const cv = await vecs(flat);
+  // Название темы на языке интерфейса: английский шкаф «Work» тоже узнаётся как тема «Работа».
+  const nv = await vecs(CATEGORIES.map((c, ci) => ({ key: `catname:${ci}`, text: c.name })));
   let k = 0;
   CATEGORIES.forEach((c, ci) => {
     const rows = cats[ci].map(() => cv[k++]);
     const vec = mean(rows);
     // Тема уже есть шкафом (похоже по названию) — новую не заводим, шкаф получает её сайты.
-    const same = targets.find((t) => t.sectionId && dot(names[sections.findIndex((s) => s.id === t.sectionId)], rows[0]) >= 0.92);
+    const same = targets.find((t) => {
+      if (!t.sectionId) return false;
+      const own = names[sections.findIndex((s) => s.id === t.sectionId)];
+      return Math.max(dot(own, rows[0]), dot(own, nv[ci])) >= 0.92;
+    });
     if (same) {
       // Шкаф и есть эта тема: добавляем ему её примеры и сайты (пустой шкаф иначе узнаётся только по названию).
       same.hosts.push(...c.hosts);
@@ -102,12 +109,12 @@ export interface PlanInput {
 async function buildPlan(items: PlanInput[], source: AiPlanSource) {
   const ready = await downloadModel();
   if (!ready) return;
-  patch({ busy: 'Раскладываю…' });
+  patch({ busy: t('ai.sorting') });
   try {
     const lib = S().lib;
     const targets = await targetsFor(lib);
     const iv = await vecs(items.map((i) => ({ key: 'item:' + i.url + '|' + i.title, text: itemText(i.title, i.url) })), (done) =>
-      patch({ busy: `Читаю вкладки: ${done} из ${items.length}` }),
+      patch({ busy: t('ai.reading', { done, total: items.length }) }),
     );
     const planItems: PlanItem[] = items.map((it, i) => ({ ...it, vec: iv[i] }));
     const plan = makePlan(planItems, targets);
@@ -121,7 +128,7 @@ async function buildPlan(items: PlanInput[], source: AiPlanSource) {
 export function sortInbox() {
   const links = S().lib.groups.filter((g) => g.sectionId === INBOX).flatMap((g) => g.links);
   if (!links.length) {
-    S().notify('В «Неразобранном» пусто — раскладывать нечего');
+    S().notify(t('ai.inboxEmpty'));
     return;
   }
   void buildPlan(links.map((l) => ({ id: l.id, title: l.title, url: l.url })), 'inbox');
@@ -137,7 +144,7 @@ const openSavable = (tabs: TabInfo[]) => {
 export function sortOpenTabs() {
   const tabs = openSavable(S().openTabs);
   if (!tabs.length) {
-    S().notify('Открытых вкладок для переноса нет');
+    S().notify(t('ai.noTabs'));
     return;
   }
   void buildPlan(tabs.map((t) => ({ id: 't' + t.tabId, title: t.title, url: t.url })), 'tabs');
@@ -147,14 +154,14 @@ export function sortOpenTabs() {
 export function importOpenTabs() {
   const tabs = openSavable(S().openTabs);
   if (!tabs.length) {
-    S().notify('Открытых вкладок для переноса нет');
+    S().notify(t('ai.noTabs'));
     return;
   }
   const windows = [...new Set(tabs.map((t) => t.window))];
   const books = windows.map((w) => makeBook(INBOX, tabs.filter((t) => t.window === w).map((t) => makeLink(t.url, t.title))));
   S().update((lib) => {
     lib.groups.unshift(...books);
-  }, `В «Неразобранное» перенесено вкладок: ${tabs.length}`);
+  }, t('ai.imported', { n: tabs.length }));
   S().set({ view: 'all' });
 }
 
@@ -207,7 +214,7 @@ export function applyPlan(edited: EditedPlan, source: AiPlanSource, items: Recor
     }
     if (source === 'tabs' && left.length) lib.groups.unshift(makeBook(INBOX, left.map(take).filter(Boolean) as ReturnType<typeof makeLink>[]));
     lib.groups = lib.groups.filter((g) => g.sectionId !== INBOX || g.links.length || g.name);
-  }, `Разложено ссылок: ${moved}, шкафов: ${count}`);
+  }, t('ai.applied', { moved, count }));
   S().set({ view: 'all', dialog: null });
 }
 

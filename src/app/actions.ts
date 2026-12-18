@@ -1,15 +1,19 @@
 import { arrayMove } from '@dnd-kit/sortable';
 import {
-  INBOX, makeBook, makeLink, normalize, parseText, titleOf, uid,
+  INBOX, makeBook, makeLink, normalize, parseText, sectionTitle, titleOf, uid,
   type Book, type Library, type Link,
 } from '../lib/model';
+import { t } from '../lib/i18n';
 import { rememberBook, setPrefs } from '../lib/storage';
 import { S, type TabInfo } from './store';
 
 export type { TabInfo };
 
 const bookOf = (lib: Library, id: string) => lib.groups.find((g) => g.id === id);
-export const sectionName = (lib: Library, id: string) => lib.sections.find((s) => s.id === id)?.name ?? '';
+export const sectionName = (lib: Library, id: string) => {
+  const section = lib.sections.find((s) => s.id === id);
+  return section ? sectionTitle(section) : '';
+};
 
 export function currentSection(): string {
   const { view, lib } = S();
@@ -69,7 +73,7 @@ export async function pinLibraryTab() {
   if (own?.id) await chrome.tabs.update(own.id, { pinned: true });
   S().set({ ownPinned: true });
   void setPrefs({ pinLibrary: true });
-  S().notify('Вкладка «Полок» закреплена');
+  S().notify(t('act.pinned'));
 }
 
 // ---------- ссылки и вкладки ----------
@@ -81,7 +85,7 @@ export function addTabsToNewShelf(tabs: TabInfo[], shelf: { name: string; icon: 
   S().update((lib) => {
     lib.sections.push({ id, name: shelf.name, icon: shelf.icon, color: shelf.color, collapsed: false });
     lib.groups.push(book);
-  }, `Шкаф «${shelf.name}» поставлен, вкладки — в новой книге`);
+  }, t('act.newShelf', { name: shelf.name }));
   remember(book.id);
   S().set({ flash: book.id });
 }
@@ -90,7 +94,7 @@ export function addTabs(tabs: TabInfo[], bookId: string, beforeLinkId?: string, 
   const book = bookOf(S().lib, bookId);
   const fresh = tabs.filter((t) => !book?.links.some((l) => l.url === t.url));
   if (!fresh.length) {
-    S().notify('Эта вкладка уже есть в книге');
+    S().notify(t('act.tabExists'));
     return;
   }
   const links = fresh.map((t) => makeLink(t.url, t.title));
@@ -110,8 +114,8 @@ export function addTabs(tabs: TabInfo[], bookId: string, beforeLinkId?: string, 
       dest.touched = Date.now();
     },
     links.length > 1
-      ? `На полку поставлено вкладок: ${links.length}`
-      : created ? 'Вкладка стала новой книгой' : 'Вкладка поставлена на полку',
+      ? t('act.tabsShelved', { n: links.length })
+      : created ? t('act.tabNewBook') : t('act.tabShelved'),
   );
   if (created) S().set({ flash: created.id });
   remember(created?.id ?? bookId);
@@ -142,7 +146,7 @@ export function moveLink(linkId: string, toBookId: string, beforeLinkId?: string
       to.links.splice(over < 0 ? to.links.length : over, 0, link);
       to.touched = Date.now();
     },
-    cross ? `Ссылка переехала в «${titleOf(dest)}»` : undefined,
+    cross ? t('act.linkMoved', { name: titleOf(dest) }) : undefined,
   );
 }
 
@@ -155,7 +159,7 @@ export function linkToNewBook(linkId: string, sectionId: string) {
     lib.groups.unshift(makeBook(sectionId, [link]));
     const section = lib.sections.find((s) => s.id === sectionId);
     if (section) section.collapsed = false;
-  }, `Ссылка стала новой книгой в «${sectionName(S().lib, sectionId)}»`);
+  }, t('act.linkNewBook', { name: sectionName(S().lib, sectionId) }));
 }
 
 export function openLink(bookId: string, link: Link, background = false) {
@@ -176,7 +180,7 @@ export function removeLink(bookId: string, linkId: string) {
     const stored = bookOf(lib, bookId);
     if (stored) stored.links = stored.links.filter((l) => l.id !== linkId);
     lib.trash.unshift({ id: uid(), deletedAt: Date.now(), link: structuredClone(link), bookId, bookName: titleOf(book) });
-  }, 'Ссылка убрана в архив');
+  }, t('act.linkArchived'));
 }
 
 export function saveLink(bookId: string, linkId: string, patch: { title: string; url: string; note: string }) {
@@ -204,7 +208,7 @@ export function moveBook(bookId: string, overBookId: string) {
       lib.groups[from].sectionId = lib.groups[to].sectionId;
       lib.groups = arrayMove(lib.groups, from, to);
     },
-    cross ? `Книга переставлена на полку «${sectionName(lib0, b.sectionId)}»` : undefined,
+    cross ? t('act.bookMoved', { name: sectionName(lib0, b.sectionId) }) : undefined,
   );
 }
 
@@ -218,14 +222,14 @@ export function bookToSection(bookId: string, sectionId: string) {
     lib.groups.splice(last + 1, 0, book);
     const section = lib.sections.find((s) => s.id === sectionId);
     if (section) section.collapsed = false;
-  }, `Книга переставлена на полку «${sectionName(S().lib, sectionId)}»`);
+  }, t('act.bookMoved', { name: sectionName(S().lib, sectionId) }));
 }
 
 export function pinBook(bookId: string, pinned: boolean) {
   S().update((lib) => {
     const book = bookOf(lib, bookId);
     if (book) book.pinned = pinned;
-  }, pinned ? 'Закладка заложена' : 'Закладка убрана');
+  }, pinned ? t('act.ribbonOn') : t('act.ribbonOff'));
 }
 
 export function renameBook(bookId: string, name: string) {
@@ -247,7 +251,7 @@ export function openBook(book: Book) {
   };
   if (book.links.length > 15) {
     S().set({
-      dialog: { kind: 'confirm', title: 'Открыть все вкладки?', text: `Откроется вкладок: ${book.links.length}.`, confirm: 'Открыть', action: run },
+      dialog: { kind: 'confirm', title: t('act.openAllTitle'), text: t('act.openAllText', { n: book.links.length }), confirm: t('act.open'), action: run },
     });
   } else run();
 }
@@ -258,7 +262,7 @@ export function removeBook(bookId: string) {
   S().update((lib) => {
     lib.groups = lib.groups.filter((g) => g.id !== bookId);
     lib.trash.unshift({ id: uid(), deletedAt: Date.now(), book: structuredClone(book) });
-  }, `Книга «${titleOf(book)}» убрана в архив`);
+  }, t('act.bookArchived', { name: titleOf(book) }));
 }
 
 export function saveBook(data: { id?: string; name: string; color: string; sectionId: string; note: string }) {
@@ -282,7 +286,7 @@ export function saveBook(data: { id?: string; name: string; color: string; secti
     lib.groups.unshift(book);
     const section = lib.sections.find((s) => s.id === data.sectionId);
     if (section) section.collapsed = false;
-  }, `Книга «${titleOf(book)}» поставлена на полку`);
+  }, t('act.bookShelved', { name: titleOf(book) }));
   const view = S().view;
   if (view !== 'all' && view !== data.sectionId) S().set({ view: data.sectionId });
   S().set({ flash: book.id });
@@ -309,13 +313,13 @@ export function restore(trashId: string) {
       }
       book.links.push(item.link);
     }
-  }, 'Возвращено из архива на полку');
+  }, t('act.restored'));
 }
 
 export function purge(trashId: string) {
   S().update((lib) => {
     lib.trash = lib.trash.filter((t) => t.id !== trashId);
-  }, 'Удалено навсегда');
+  }, t('act.purged'));
 }
 
 export function emptyTrash() {
@@ -323,11 +327,11 @@ export function emptyTrash() {
   S().set({
     dialog: {
       kind: 'confirm',
-      title: 'Очистить архив?',
-      text: `Удалится навсегда: ${count}. Вернуть их будет нельзя.`,
-      confirm: 'Очистить',
+      title: t('act.emptyTitle'),
+      text: t('act.emptyText', { n: count }),
+      confirm: t('act.empty'),
       danger: true,
-      action: () => S().update((lib) => (lib.trash = []), 'Архив очищен'),
+      action: () => S().update((lib) => (lib.trash = []), t('act.emptied')),
     },
   });
 }
@@ -360,7 +364,7 @@ export function saveSection(data: { id?: string; name: string; icon: string; col
   const id = uid();
   S().update((lib) => {
     lib.sections.push({ id, name: data.name, icon: data.icon, color: data.color, collapsed: false });
-  }, `Шкаф «${data.name}» поставлен`);
+  }, t('act.sectionAdded', { name: data.name }));
   go(id);
 }
 
@@ -387,10 +391,10 @@ export function deleteSection(sectionId: string, mode: 'inbox' | 'archive' = 'in
       }
     },
     mode === 'archive' && books.length
-      ? `Шкаф «${name}» убран, книги (${books.length}) — в архиве`
+      ? t('act.sectionArchived', { name, n: books.length })
       : books.length
-        ? `Шкаф «${name}» убран, книги переехали в «Неразобранное»`
-        : `Шкаф «${name}» убран`,
+        ? t('act.sectionToInbox', { name })
+        : t('act.sectionRemoved', { name }),
   );
   if (S().view === sectionId) S().set({ view: 'all' });
 }
@@ -400,11 +404,11 @@ export function deleteSection(sectionId: string, mode: 'inbox' | 'archive' = 'in
 export function importText(text: string) {
   const books = parseText(text, currentSection());
   if (!books.length) {
-    S().notify('Ссылок в тексте не нашлось');
+    S().notify(t('act.noLinks'));
     return;
   }
   if (S().view === 'settings' || S().view === 'trash') S().set({ view: 'all' });
-  S().update((lib) => lib.groups.unshift(...books), `Добавлено книг: ${books.length}`);
+  S().update((lib) => lib.groups.unshift(...books), t('act.booksAdded', { n: books.length }));
 }
 
 export async function restoreFile(file: File) {
@@ -413,9 +417,9 @@ export async function restoreFile(file: File) {
     if (file.name.endsWith('.txt')) return importText(text);
     const restored = normalize(JSON.parse(text));
     S().set({ view: 'all' });
-    S().update((lib) => Object.assign(lib, restored), 'Копия восстановлена');
+    S().update((lib) => Object.assign(lib, restored), t('act.backupRestored'));
   } catch (error) {
-    S().notify(`Не удалось прочитать файл: ${(error as Error).message}`);
+    S().notify(t('act.readFail', { error: (error as Error).message }));
   }
 }
 

@@ -1,7 +1,9 @@
 // Экран «Настройки»: всё служебное в одном месте, крупными карточками действий.
-import { CircleHelp, Download, Sparkles, Moon, Pin, ShieldAlert, ShieldCheck, Sun, Upload, type LucideIcon } from 'lucide-react';
+import { CircleHelp, Download, Languages, Sparkles, Moon, Pin, ShieldAlert, ShieldCheck, Sun, Upload, type LucideIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { isFresh } from '../lib/backup';
+import { LANGS, t } from '../lib/i18n';
+import { chooseLang } from './lang';
 import { exportLibrary, pinLibraryTab, toggleTheme } from './actions';
 import { backupActive, useBackup, type BackupStatus } from './Backup';
 import { DEVELOPER } from './Contacts';
@@ -15,10 +17,10 @@ export function backupWarn(status: BackupStatus) {
 }
 
 function backupNote({ settings, ...status }: BackupStatus) {
-  if (!backupActive({ settings, ...status })) return 'Выключены — включите, чтобы не потерять библиотеку';
-  if (settings.error) return `Последняя попытка не удалась: ${settings.error}`;
-  if (!settings.lastSaved) return 'Включены, копий ещё не было';
-  return `Последняя копия: ${agoPhrase(settings.lastSaved)}`;
+  if (!backupActive({ settings, ...status })) return t('settings.backup.off');
+  if (settings.error) return t('settings.backup.failed', { error: settings.error });
+  if (!settings.lastSaved) return t('settings.backup.none');
+  return t('settings.backup.last', { ago: agoPhrase(settings.lastSaved) });
 }
 
 export function SettingsView() {
@@ -27,61 +29,77 @@ export function SettingsView() {
   const backup = useBackup();
   const ai = useStore((s) => s.ai);
   const warn = backupWarn(backup);
+  const lang = useStore((s) => s.lang);
   return (
     <div className="settings" id="settings">
-      <Group title="Сохранность">
+      <Group title={t('settings.safety')}>
         <Card
           id="backup"
           icon={warn ? ShieldAlert : ShieldCheck}
           color={warn ? '#d9962b' : '#3f9a5c'}
-          title="Резервные копии"
+          title={t('settings.backup.title')}
           text={backupNote(backup)}
           state={warn ? 'warn' : 'ok'}
           wide
           onClick={() => S().set({ dialog: { kind: 'backup' } })}
         />
-        <Card id="export" icon={Download} color="#3f6fb5" title="Скачать копию" text="Вся библиотека одним файлом — чтобы перенести на другой компьютер" onClick={exportLibrary} />
-        <Card id="import" icon={Upload} color="#7a5bb0" title="Импорт" text="Из OneTab, списка ссылок или файла копии" onClick={() => S().set({ dialog: { kind: 'import' } })} />
+        <Card id="export" icon={Download} color="#3f6fb5" title={t('settings.export.title')} text={t('settings.export.text')} onClick={exportLibrary} />
+        <Card id="import" icon={Upload} color="#7a5bb0" title={t('settings.import.title')} text={t('settings.import.text')} onClick={() => S().set({ dialog: { kind: 'import' } })} />
       </Group>
-      <Group title="Умная раскладка">
+      <Group title={t('settings.ai.group')}>
         <Card
           id="ai"
           icon={Sparkles}
           color="#b8913c"
-          title="ИИ раскладывает вкладки"
-          text={ai.progress !== null ? `Скачиваю модель… ${Math.round(ai.progress * 100)}%` : ai.ready ? `Модель готова. Разложить «Неразобранное» по полкам` : `Модель не скачана. Скачать ${MODELS[ai.model].size} МБ и разложить вкладки по шкафам`}
+          title={t('settings.ai.title')}
+          text={ai.progress !== null ? t('settings.ai.progress', { pct: Math.round(ai.progress * 100) }) : ai.ready ? t('settings.ai.ready') : t('settings.ai.none', { size: MODELS[ai.model].size })}
           note={ai.progress !== null}
           wide
           onClick={() => S().set({ dialog: { kind: 'ai' } })}
         />
       </Group>
-      <Group title="Оформление">
+      <Group title={t('settings.look')}>
         <Card
           id="theme"
           icon={theme === 'dark' ? Sun : Moon}
           color={theme === 'dark' ? '#c9962b' : '#4a4f86'}
-          title={theme === 'dark' ? 'Дневной зал' : 'Ночной зал'}
-          text={theme === 'dark' ? 'Светлая тема: бумага и светлое дерево' : 'Тёмная тема: тёплый свет лампы'}
+          title={theme === 'dark' ? t('settings.day.title') : t('settings.night.title')}
+          text={theme === 'dark' ? t('settings.day.text') : t('settings.night.text')}
           onClick={toggleTheme}
         />
         <Card
           id="pin-settings"
           icon={Pin}
           color="#b5523f"
-          title={pinned ? 'Вкладка закреплена' : 'Закрепить вкладку'}
-          text={pinned ? 'Библиотека всегда под рукой слева в ряду вкладок' : 'Библиотека будет всегда под рукой и не закроется случайно'}
+          title={pinned ? t('settings.pinned.title') : t('settings.pin.title')}
+          text={pinned ? t('settings.pinned.text') : t('settings.pin.text')}
           disabled={Boolean(pinned)}
           onClick={() => void pinLibraryTab()}
         />
+        <div className="setting-card lang-card" id="lang-settings" style={{ '--c': '#3f8fa3' } as CSSProperties}>
+          <span className="setting-icon" aria-hidden>
+            <Languages size={30} strokeWidth={1.8} />
+          </span>
+          <span className="setting-text">
+            <strong>{t('lang.title')}</strong>
+            <span className="lang-switch" role="radiogroup" aria-label={t('lang.title')}>
+              {LANGS.map((l) => (
+                <button key={l} type="button" role="radio" id={`lang-${l}`} aria-checked={lang === l} className={cls('lang-chip', lang === l && 'on')} onClick={() => chooseLang(l)}>
+                  {t(l === 'ru' ? 'lang.ru' : 'lang.en')}
+                </button>
+              ))}
+            </span>
+          </span>
+        </div>
       </Group>
-      <Group title="Помощь и поддержка">
-        <Card id="guide" icon={CircleHelp} color="#2f8a7a" title="Как пользоваться" text="Короткий гайд: шкафы, книги, стол и быстрый поиск" onClick={() => S().set({ guide: true })} />
+      <Group title={t('settings.help')}>
+        <Card id="guide" icon={CircleHelp} color="#2f8a7a" title={t('settings.guide.title')} text={t('settings.guide.text')} onClick={() => S().set({ guide: true })} />
         <Card
           id="support"
           logo="icons/boosty.svg"
           color="#ef7829"
-          title="Поддержать проект"
-          text="«Полки» бесплатные. Подписка на Boosty за 49 ₽ даёт голос за то, что я сделаю дальше"
+          title={t('settings.support.title')}
+          text={t('settings.support.text')}
           onClick={() => window.open(DEVELOPER.boosty, '_blank', 'noopener')}
         />
       </Group>
@@ -130,7 +148,7 @@ function Card({ id, icon: Icon, logo, color, title, text, state, note, wide, dis
         <strong>{title}</strong>
         {(note || state === 'warn') && <span>{text}</span>}
       </span>
-      {state && <span className="setting-dot" aria-label={state === 'ok' ? 'в порядке' : 'нужно внимание'} />}
+      {state && <span className="setting-dot" aria-label={state === 'ok' ? t('settings.ok') : t('settings.attention')} />}
     </button>
   );
 }

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Polki — Tab Manager"
+  },
+  "extShortName": {
+    "message": "Polki"
+  },
+  "extDescription": {
+    "message": "Tab manager: save tabs into bookcases and books, search and drag them around. A OneTab alternative, no account, with backups."
+  },
+  "actionTitle": {
+    "message": "Polki"
+  }
+}

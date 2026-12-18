@@ -62,12 +62,24 @@ try {
   const choices = () => app.eval(`[...document.querySelectorAll('.chooser [cmdk-item]')].map((n) => n.textContent)`);
 
   // ---------- первый запуск: гайд и закрепление вкладки ----------
-  await check('guide opens on first run', async () => expect(await app.eval(`document.querySelector('.guide h2')?.textContent`), '«Полки» — дом для ваших вкладок'));
+  const h2 = () => app.eval(`document.querySelector('.guide h2')?.textContent`);
+  await check('guide opens on first run with the language step', async () => {
+    const checked = await app.eval(`document.querySelector('#guide-lang-ru')?.getAttribute('aria-checked')`);
+    expect([await h2(), checked], ['Выберите язык', 'true']);
+  });
+  await check('choosing English in the guide switches the whole UI and back', async () => {
+    await app.click(q('#guide-lang-en'));
+    const en = [await h2(), await app.eval(`document.querySelector('#guide-next').textContent`), await app.eval(`document.documentElement.lang`)];
+    await app.click(q('#guide-lang-ru'));
+    expect([...en, await h2()], ['Choose your language', 'Next', 'en', 'Выберите язык']);
+  });
   await check('guide steps forward and back', async () => {
     await app.click(q('#guide-next'));
-    const second = await app.eval(`document.querySelector('.guide h2').textContent`);
+    const first = await h2();
+    await app.click(q('#guide-next'));
+    const second = await h2();
     await app.click(byText('.guide button', 'Назад'));
-    expect([['Перенесём ваши вкладки?', 'Всё готово'].includes(second), await app.eval(`document.querySelector('.guide h2').textContent`)], [true, '«Полки» — дом для ваших вкладок']);
+    expect([first, ['Перенесём ваши вкладки?', 'Всё готово'].includes(second), await h2()], ['«Полки» — дом для ваших вкладок', true, '«Полки» — дом для ваших вкладок']);
   });
   await check('skip closes the guide', async () => {
     await app.click(q('#guide-skip'));
@@ -76,9 +88,18 @@ try {
   await check('«Как пользоваться» reopens it, the last step closes it', async () => {
     await tool('#guide');
     await app.click(q('#guide-next'));
+    await app.click(q('#guide-next'));
     const last = await app.eval(`document.querySelector('#guide-next').textContent`);
     await app.click(q(last === 'Начать' ? '#guide-next' : '#guide-skip'));
     expect([['Начать', 'Продолжить'].includes(last), await app.eval(`Boolean(document.querySelector('.guide'))`)], [true, false]);
+  });
+  await check('language card in Settings switches to English and back, and remembers it', async () => {
+    await app.click(q('#view-settings'));
+    await app.click(q('#lang-en'));
+    const en = await app.eval(`document.querySelector('.settings-group h2').textContent`);
+    const saved = await app.eval(`chrome.storage.local.get('lang').then((r) => r.lang)`);
+    await app.click(q('#lang-ru'));
+    expect([en, saved, await app.eval(`document.querySelector('.settings-group h2').textContent`)], ['Safety', 'en', 'Сохранность']);
   });
   await check('backup reminder comes first; «Не сейчас» hides it and shows the pin offer', async () => {
     const shown = await app.eval(`Boolean(document.querySelector('.backup-nudge'))`);
@@ -265,7 +286,7 @@ try {
     expect([(await book('g4')).name, open], ['Фильмы', true]);
   });
   await check('bookmark ribbon toggles and shows', async () => {
-    await app.click(coverBtn('Много', 'Заложить закладку'));
+    await app.click(coverBtn('Много', 'В закладки'));
     const pinned = (await book('g5')).pinned;
     const ribbon = await app.eval(`Boolean(${bookEl('Много')}.querySelector('.ribbon'))`);
     expect([pinned, ribbon], [true, true]);

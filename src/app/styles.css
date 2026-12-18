@@ -701,3 +701,17 @@ span.plan-book-name { padding: 3px 7px; color: var(--ink-soft); font-style: ital
 .guide-choice small { font-size: 12.5px; line-height: 1.4; color: var(--ink-muted); }
 .chooser .ai-hint [cmdk-group-heading] { color: var(--brass-dark); }
 .ai-spark { color: var(--brass); flex: none; }
+
+/* Выбор языка: карточка в настройках и первый шаг гайда */
+.setting-card.lang-card { cursor: default; }
+.setting-card.lang-card:hover { transform: none; box-shadow: 0 6px 16px var(--shadow); border-color: var(--paper-line); }
+.lang-switch { display: flex; gap: 6px; margin-top: 2px; }
+.setting-text .lang-switch .lang-chip {
+  height: 30px; padding: 0 12px; border: 1px solid var(--paper-line); border-radius: 999px; background: transparent;
+  color: var(--ink-soft); font: 600 13px var(--sans, inherit); cursor: pointer;
+}
+.setting-text .lang-switch .lang-chip:hover { border-color: var(--c); color: var(--ink); }
+.setting-text .lang-switch .lang-chip.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--ink); }
+.guide-choices.lang .guide-choice { justify-items: center; text-align: center; padding: 18px 14px; }
+.guide-choices.lang .guide-choice-art { font: 700 30px var(--serif); }
+.guide-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-muted); text-align: center; }

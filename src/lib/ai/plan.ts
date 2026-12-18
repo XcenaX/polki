@@ -74,8 +74,8 @@ export const itemText = (title: string, url: string) => {
   return /^(localhost|[\d.]+|\[[\da-f:]+\])(:\d+)?$/i.test(site) ? title || url : `${title || url} (${site})`;
 };
 
-// Тексты для векторов новых тем: название и примеры.
-export const categoryTexts = () => CATEGORIES.map((c) => [c.name, ...c.examples]);
+// Тексты для векторов новых тем: название для модели (не зависит от языка интерфейса) и примеры.
+export const categoryTexts = () => CATEGORIES.map((c) => [c.label, ...c.examples]);
 
 const STOP = new Set(
   'это как что для или при без над под про его она они так уже все всё еще ещё есть the and for with from your how what when why you are this that new online смотреть купить рецепт google'.split(' '),

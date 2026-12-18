@@ -2,6 +2,18 @@
 import { INBOX, isSavable, makeBook, makeLink, uid } from './lib/model';
 import { backupIfDue, writeBackup } from './lib/backup';
 import { loadLibrary, openLibrary, rememberBook, saveLibrary } from './lib/storage';
+import { detectLang, setLang, type Lang } from './lib/i18n';
+
+// Язык фонового скрипта: тот, что выбран в библиотеке (ключ lang), иначе язык браузера.
+// Читаем перед каждым действием с текстом: окна интерфейса могли сменить язык, пока скрипт спал.
+async function syncLang() {
+  const stored = (await chrome.storage.local.get('lang')).lang as Lang | undefined;
+  setLang(stored === 'ru' || stored === 'en' ? stored : detectLang());
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && 'lang' in changes) void syncLang();
+});
+void syncLang();
 
 interface StashMessage {
   type: 'stash';
@@ -18,6 +30,7 @@ async function stash(message: StashMessage) {
   const picked = all.filter((t) => isSavable(t.url) && !t.pinned && (!message.onlyActive || t.active));
   if (!picked.length) return { saved: 0, added: 0 };
 
+  await syncLang();
   const lib = await loadLibrary();
   const links = picked.map((t) => makeLink(t.url!, t.title || t.url));
   const book = message.bookId ? lib.groups.find((g) => g.id === message.bookId) : undefined;
@@ -58,21 +71,21 @@ async function stash(message: StashMessage) {
 // При обновлении расширения сначала делаем резервную копию: именно обновления чаще всего теряют данные.
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') void openLibrary();
-  if (reason === 'update') void writeBackup('update');
+  if (reason === 'update') void syncLang().then(() => writeBackup('update'));
 });
 
 // Резервные копии по расписанию: будильник раз в час проверяет, не пора ли.
 chrome.alarms.create('backup', { periodInMinutes: 60, delayInMinutes: 1 });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'backup') void backupIfDue();
+  if (alarm.name === 'backup') void syncLang().then(backupIfDue);
 });
-chrome.runtime.onStartup.addListener(() => void backupIfDue());
+chrome.runtime.onStartup.addListener(() => void syncLang().then(backupIfDue));
 // Для отладки и тестов: polkiBackup.backupIfDue() в консоли фонового скрипта.
 (globalThis as Record<string, unknown>).polkiBackup = { backupIfDue, writeBackup };
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   if (message?.type === 'backup-now') {
-    writeBackup('manual').then(reply, (error: unknown) => reply({ ok: false, error: String(error) }));
+    syncLang().then(() => writeBackup('manual')).then(reply,(error: unknown) => reply({ ok: false, error: String(error) }));
     return true;
   }
   if (message?.type !== 'stash') return false;
