@@ -726,6 +726,20 @@ try {
     expect(ok, [true, true, true, true]);
   });
 
+  await check('window saved by site: big sites get books, the rest go to «Разное»', async () => {
+    const result = await app.eval(`(async () => {
+      const win = await chrome.windows.getCurrent();
+      const urls = [...Array(4).keys()].map((i) => 'http://alpha.localhost/p' + i)
+        .concat([...Array(3).keys()].map((i) => 'http://beta.localhost/p' + i), ['http://gamma.localhost/x', 'http://delta.localhost/y']);
+      for (const url of urls) await chrome.tabs.create({ windowId: win.id, url, active: false });
+      const res = await chrome.runtime.sendMessage({ type: 'stash', windowId: win.id, sectionId: 'inbox', onlyActive: false, close: false, bySite: true });
+      const lib = (await chrome.storage.local.get('polki')).polki;
+      const books = lib.groups.filter((g) => g.links.some((l) => /localhost/.test(l.url))).map((g) => [g.name, g.links.length]);
+      return JSON.stringify({ added: res.added, books });
+    })()`);
+    expect(JSON.parse(result), { added: 9, books: [['Alpha', 4], ['Beta', 3], ['Разное', 2]] });
+  });
+
   report(b.errors);
 } catch (error) {
   console.log('harness stopped:', error.stack);
