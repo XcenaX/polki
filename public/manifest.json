@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyFvPcspeWvSsgPHOpHiUVkqIOceGOJ4OrLUotf2snOIgrPq28WsMNUXg0MZGBgoJWVLlHf7mE6fQtcGMWre79k2vEexb2v/KT9jJKk5p0Fi6O4x3yqqaQ6n4mw8gFPeU9vy0h/HGwU08CKv9XEXC4NA+TzOLHuckQjwtSoWunLiEUQAEGHnHwNfPBMPTY8A2Z1CWiCXNPbZKH2XKoSl0AlWQpRvP5iCc+gXEIOL4HGYl3dkbuAeo/Kt/0L/OAcVLL1RIjY8+oyFB9FdG3q4WGYdJpYYue58+lckqlLP8RTEOx2uAFFO1gIdynlb1/SvwiFMIOPKr/7LkfovbOVpjPwIDAQAB",
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "description": "__MSG_extDescription__",
   "default_locale": "ru",
   "homepage_url": "https://github.com/XcenaX/polki",
