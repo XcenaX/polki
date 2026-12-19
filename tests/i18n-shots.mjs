@@ -39,6 +39,9 @@ for (const lang of ['en', 'ru']) {
     await app.click(`document.querySelector('#view-settings')`);
     await sleep(400);
     await shot(app, '5-settings');
+    await app.eval(`document.querySelector('#lang-settings').scrollIntoView({ block: 'center' })`);
+    await sleep(300);
+    await shot(app, '5b-settings-lang');
     await app.click(`document.querySelector('#view-all')`);
     await app.key('k', { ctrl: true });
     await sleep(400);

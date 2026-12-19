@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { isFresh } from '../lib/backup';
 import { LANGS, t, tOther } from '../lib/i18n';
 import { chooseLang } from './lang';
+import { FLAG_GB, FLAG_RU } from './flags';
 import { exportLibrary, pinLibraryTab, toggleTheme } from './actions';
 import { backupActive, useBackup, type BackupStatus } from './Backup';
 import { DEVELOPER } from './Contacts';
@@ -82,13 +83,14 @@ export function SettingsView() {
           </span>
           <span className="setting-text">
             <strong>{tOther('lang.title')}</strong>
-            <span className="lang-switch" role="radiogroup" aria-label={t('lang.title')}>
-              {LANGS.map((l) => (
-                <button key={l} type="button" role="radio" id={`lang-${l}`} aria-checked={lang === l} className={cls('lang-chip', lang === l && 'on')} onClick={() => chooseLang(l)}>
-                  {t(l === 'ru' ? 'lang.ru' : 'lang.en')}
-                </button>
-              ))}
-            </span>
+          </span>
+          <span className="lang-switch" role="radiogroup" aria-label={tOther('lang.title')}>
+            {LANGS.map((l) => (
+              <button key={l} type="button" role="radio" id={`lang-${l}`} aria-checked={lang === l} className={cls('lang-chip', lang === l && 'on')} onClick={() => chooseLang(l)}>
+                <span className="lang-flag" aria-hidden>{l === 'ru' ? FLAG_RU : FLAG_GB}</span>
+                {t(l === 'ru' ? 'lang.ru' : 'lang.en')}
+              </button>
+            ))}
           </span>
         </div>
       </Group>

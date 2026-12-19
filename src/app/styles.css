@@ -705,13 +705,16 @@ span.plan-book-name { padding: 3px 7px; color: var(--ink-soft); font-style: ital
 /* Выбор языка: карточка в настройках и первый шаг гайда */
 .setting-card.lang-card { cursor: default; }
 .setting-card.lang-card:hover { transform: none; box-shadow: 0 6px 16px var(--shadow); border-color: var(--paper-line); }
-.lang-switch { display: flex; gap: 6px; margin-top: 2px; }
-.setting-text .lang-switch .lang-chip {
-  height: 30px; padding: 0 12px; border: 1px solid var(--paper-line); border-radius: 999px; background: transparent;
-  color: var(--ink-soft); font: 600 13px var(--sans, inherit); cursor: pointer;
+.setting-card.lang-card .lang-switch { margin-left: auto; display: flex; gap: 8px; flex: none; }
+.setting-card.lang-card .lang-chip {
+  display: grid; justify-items: center; gap: 6px; min-width: 96px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--paper-line); background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink-soft); font: 700 14px var(--serif); cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.setting-text .lang-switch .lang-chip:hover { border-color: var(--c); color: var(--ink); }
-.setting-text .lang-switch .lang-chip.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--ink); }
+.setting-card.lang-card .lang-chip:hover { transform: translateY(-2px); border-color: var(--c); color: var(--ink); box-shadow: 0 8px 18px var(--shadow); }
+.setting-card.lang-card .lang-chip.on { border-color: var(--c); box-shadow: inset 0 0 0 1.5px var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--ink); }
+.lang-flag { display: block; width: 42px; height: 28px; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12), 0 2px 6px var(--shadow); }
+.lang-flag svg { display: block; width: 100%; height: 100%; }
 .guide-choices.lang .guide-choice { justify-items: center; text-align: center; padding: 18px 14px; }
 .guide-choices.lang .guide-choice-art { font: 700 30px var(--serif); }
 .guide-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-muted); text-align: center; }
