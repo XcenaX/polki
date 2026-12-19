@@ -1,7 +1,7 @@
 // Окно «Что нового» после обновления из магазина: один раз, с короткими пунктами новой версии.
 import * as Dialog from '@radix-ui/react-dialog';
 import { Languages, Sparkles } from 'lucide-react';
-import { has, t, type Key } from '../lib/i18n';
+import { has, t, tOther, type Key } from '../lib/i18n';
 import { setPrefs } from '../lib/storage';
 import { S, useStore } from './store';
 
@@ -41,7 +41,7 @@ export function WhatsNew() {
             </button>
             {ver === '2.3' && (
               <button type="button" id="news-lang" className="btn" onClick={() => close(() => S().set({ view: 'settings' }))}>
-                <Languages size={15} /> {t('news.openLang')}
+                <Languages size={15} /> {tOther('news.openLang')}
               </button>
             )}
           </div>

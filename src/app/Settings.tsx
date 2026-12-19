@@ -2,7 +2,7 @@
 import { CircleHelp, Download, Languages, Sparkles, Moon, Pin, ShieldAlert, ShieldCheck, Sun, Upload, type LucideIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { isFresh } from '../lib/backup';
-import { LANGS, t } from '../lib/i18n';
+import { LANGS, t, tOther } from '../lib/i18n';
 import { chooseLang } from './lang';
 import { exportLibrary, pinLibraryTab, toggleTheme } from './actions';
 import { backupActive, useBackup, type BackupStatus } from './Backup';
@@ -81,7 +81,7 @@ export function SettingsView() {
             <Languages size={30} strokeWidth={1.8} />
           </span>
           <span className="setting-text">
-            <strong>{t('lang.title')}</strong>
+            <strong>{tOther('lang.title')}</strong>
             <span className="lang-switch" role="radiogroup" aria-label={t('lang.title')}>
               {LANGS.map((l) => (
                 <button key={l} type="button" role="radio" id={`lang-${l}`} aria-checked={lang === l} className={cls('lang-chip', lang === l && 'on')} onClick={() => chooseLang(l)}>

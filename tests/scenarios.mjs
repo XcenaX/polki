@@ -65,13 +65,13 @@ try {
   const h2 = () => app.eval(`document.querySelector('.guide h2')?.textContent`);
   await check('guide opens on first run with the language step', async () => {
     const checked = await app.eval(`document.querySelector('#guide-lang-ru')?.getAttribute('aria-checked')`);
-    expect([await h2(), checked], ['Выберите язык', 'true']);
+    expect([await h2(), checked], ['Выберите язык · Choose your language', 'true']);
   });
   await check('choosing English in the guide switches the whole UI and back', async () => {
     await app.click(q('#guide-lang-en'));
     const en = [await h2(), await app.eval(`document.querySelector('#guide-next').textContent`), await app.eval(`document.documentElement.lang`)];
     await app.click(q('#guide-lang-ru'));
-    expect([...en, await h2()], ['Choose your language', 'Next', 'en', 'Выберите язык']);
+    expect([...en, await h2()], ['Choose your language · Выберите язык', 'Next', 'en', 'Выберите язык · Choose your language']);
   });
   await check('guide steps forward and back', async () => {
     await app.click(q('#guide-next'));
@@ -99,7 +99,8 @@ try {
     const en = await app.eval(`document.querySelector('.settings-group h2').textContent`);
     const saved = await app.eval(`chrome.storage.local.get('lang').then((r) => r.lang)`);
     await app.click(q('#lang-ru'));
-    expect([en, saved, await app.eval(`document.querySelector('.settings-group h2').textContent`)], ['Safety', 'en', 'Сохранность']);
+    const title = await app.eval(`document.querySelector('#lang-settings strong').textContent`);
+    expect([en, saved, title, await app.eval(`document.querySelector('.settings-group h2').textContent`)], ['Safety', 'en', 'Language', 'Сохранность']);
   });
   await check('backup reminder comes first; «Не сейчас» hides it and shows the pin offer', async () => {
     const shown = await app.eval(`Boolean(document.querySelector('.backup-nudge'))`);

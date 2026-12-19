@@ -59,6 +59,18 @@ export function t<K extends Key>(key: K, ...args: Args<K>): string {
   return vars ? text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m)) : text;
 }
 
+// Та же строка на другом языке. Подписи у переключателя языка пишем на «чужом» языке:
+// кто не понимает текущий интерфейс, узнаёт кнопку смены языка на своём.
+export function tOther<K extends Key>(key: K, ...args: Args<K>): string {
+  const saved = current;
+  current = current === 'ru' ? 'en' : 'ru';
+  try {
+    return t(key, ...args);
+  } finally {
+    current = saved;
+  }
+}
+
 // Склонение по числу: ru — [1, 2–4, 5+], en — [1, many].
 export function plural(n: number, ruForms: [string, string, string], enForms: [string, string]) {
   if (current === 'en') return n === 1 ? enForms[0] : enForms[1];

@@ -3,7 +3,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, CircleCheck, Pin } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { LANGS, t } from '../lib/i18n';
+import { LANGS, t, tOther } from '../lib/i18n';
 import { setPrefs } from '../lib/storage';
 import { MODELS } from '../lib/ai/engine';
 import { isSavable } from '../lib/model';
@@ -61,7 +61,8 @@ export function Guide() {
   const steps: Step[] = [
     {
       art: '🌐',
-      title: t('lang.pick'),
+      // Первый экран на обоих языках: выбрать язык может и тот, кто не читает текущий.
+      title: `${t('lang.pick')} · ${tOther('lang.pick')}`,
       body: (
         <>
           <div className="guide-choices lang" role="radiogroup" aria-label={t('lang.title')}>
@@ -73,7 +74,7 @@ export function Guide() {
               </button>
             ))}
           </div>
-          <p className="guide-note">{t('lang.hint')}</p>
+          <p className="guide-note">{t('lang.hint')}<br />{tOther('lang.hint')}</p>
         </>
       ),
     },
