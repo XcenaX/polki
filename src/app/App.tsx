@@ -7,6 +7,7 @@ import { Desk } from './Desk';
 import { BackupNudge, backupActive, useBackup } from './Backup';
 import { AiBusy } from './AiPanels';
 import { Guide, PinOffer } from './Guide';
+import { WhatsNew } from './WhatsNew';
 import { Dialogs } from './Dialogs';
 import { DndProvider } from './dnd';
 import { useHotkeys, useOpenTabs } from './hooks';
@@ -43,6 +44,7 @@ export function App() {
       <Dialogs />
       <Palette />
       <Guide />
+      <WhatsNew />
       <Toast />
       <AiBusy />
     </DndProvider>

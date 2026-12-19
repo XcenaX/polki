@@ -12,12 +12,13 @@ import * as dialogs from './dialogs';
 import * as library from './library';
 import * as popup from './popup';
 import * as settings from './settings';
+import * as news from './news';
 
 export type Lang = 'ru' | 'en';
 export const LANGS: Lang[] = ['ru', 'en'];
 
-const ru = { ...common.ru, ...views.ru, ...dialogs.ru, ...library.ru, ...popup.ru, ...settings.ru };
-const en = { ...common.en, ...views.en, ...dialogs.en, ...library.en, ...popup.en, ...settings.en };
+const ru = { ...common.ru, ...views.ru, ...dialogs.ru, ...library.ru, ...popup.ru, ...settings.ru, ...news.ru };
+const en = { ...common.en, ...views.en, ...dialogs.en, ...library.en, ...popup.en, ...settings.en, ...news.en };
 const dicts = { ru, en } as const;
 
 export type Key = keyof typeof ru;
@@ -41,6 +42,9 @@ export function detectLang(): Lang {
 }
 
 export const getLang = () => current;
+
+// Есть ли строка с таким ключом (для списков вроде пунктов «Что нового»).
+export const has = (key: string): key is Key => key in dicts.ru;
 
 export function setLang(lang: Lang) {
   current = lang;

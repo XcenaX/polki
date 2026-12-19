@@ -715,3 +715,7 @@ span.plan-book-name { padding: 3px 7px; color: var(--ink-soft); font-style: ital
 .guide-choices.lang .guide-choice { justify-items: center; text-align: center; padding: 18px 14px; }
 .guide-choices.lang .guide-choice-art { font: 700 30px var(--serif); }
 .guide-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-muted); text-align: center; }
+
+/* «Что нового» после обновления */
+.news-list { margin: 4px 0 4px; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.news .guide-art { color: var(--brass-dark); }

@@ -601,6 +601,16 @@ try {
   });
   await check('desk stays open after reload', async () => app.eval(`Boolean(document.querySelector('.desk'))`));
   await check('guide does not come back after reload', async () => expect(await app.eval(`Boolean(document.querySelector('.guide'))`), false));
+  await check('«Что нового» shows once after an update from an older version', async () => {
+    await app.eval(`chrome.storage.local.set({ seenVersion: '2.2.1' })`);
+    await app.send('Page.reload');
+    await sleep(1200);
+    const title = await app.eval(`document.querySelector('#whats-new h2')?.textContent`);
+    await app.click(q('#news-ok'));
+    await app.send('Page.reload');
+    await sleep(1200);
+    expect([title?.startsWith('Что нового в «Полках» 2.3'), await app.eval(`Boolean(document.querySelector('#whats-new'))`)], [true, false]);
+  });
   await app.shot('t03-theme.png');
   await app.click(q('#close-desk'));
 

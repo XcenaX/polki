@@ -5,7 +5,8 @@ import './styles.css';
 import { createRoot } from 'react-dom/client';
 import { detectLang, setLang } from '../lib/i18n';
 import { upgrade, type Library } from '../lib/model';
-import { getPrefs, KEY, loadLibrary, ownRevs } from '../lib/storage';
+import { getPrefs, KEY, loadLibrary, ownRevs, setPrefs } from '../lib/storage';
+import { newsFor } from './WhatsNew';
 import { App } from './App';
 import { useStore } from './store';
 
@@ -14,6 +15,11 @@ const prefs = await getPrefs();
 const lang = prefs.lang ?? detectLang();
 setLang(lang);
 const lib = await loadLibrary();
+
+// «Что нового»: только тем, кто уже пользовался «Полками» до этой версии (новичкам хватит гайда).
+const version = chrome.runtime.getManifest().version;
+const news = prefs.guideSeen ? newsFor(prefs.seenVersion, version) : null;
+if (!news && prefs.seenVersion !== version) void setPrefs({ seenVersion: version });
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const theme = prefs.theme ?? (dark ? 'dark' : 'light');
 document.documentElement.dataset.theme = theme;
@@ -24,6 +30,7 @@ useStore.setState({
   deskOpen: Boolean(prefs.deskOpen),
   recent: Array.isArray(prefs.recent) ? prefs.recent : [],
   guide: !prefs.guideSeen,
+  news,
   pinDismissed: Boolean(prefs.pinDismissed),
   backupNudgeDismissed: Boolean(prefs.backupNudgeDismissed),
   ai: { model: 'small', ready: false, progress: null, busy: null, suggest: prefs.aiSuggest !== false, error: null },

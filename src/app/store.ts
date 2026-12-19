@@ -63,6 +63,7 @@ export interface Store {
   palette: boolean;
   guide: boolean;
   guideStep: number;
+  news: string | null;
   ownPinned: boolean | null;
   pinDismissed: boolean;
   backupNudgeDismissed: boolean;
@@ -90,6 +91,7 @@ export const useStore = create<Store>()((set, get) => ({
   palette: false,
   guide: false,
   guideStep: 0,
+  news: null,
   ownPinned: null,
   pinDismissed: false,
   backupNudgeDismissed: false,
