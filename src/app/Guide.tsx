@@ -24,10 +24,31 @@ function useOnToolbar() {
 }
 
 interface Step {
-  art: string;
+  art?: string;
+  // Заголовок только для экранного диктора (шаг выбора языка без лишнего текста).
+  quiet?: boolean;
   title: string;
   body: ReactNode;
 }
+
+// Флаги рисуем сами: эмодзи-флаги в Windows показываются буквами «RU» и «GB».
+const FLAG_RU = (
+  <svg viewBox="0 0 60 40" width="60" height="40">
+    <rect width="60" height="40" fill="#fff" />
+    <rect y="13.33" width="60" height="13.34" fill="#0039a6" />
+    <rect y="26.67" width="60" height="13.33" fill="#d52b1e" />
+  </svg>
+);
+const FLAG_GB = (
+  <svg viewBox="0 0 60 30" width="60" height="40" preserveAspectRatio="xMidYMid slice">
+    <clipPath id="gb-t"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
+    <rect width="60" height="30" fill="#012169" />
+    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+    <path d="M0,0 L60,30 M60,0 L0,30" clipPath="url(#gb-t)" stroke="#c8102e" strokeWidth="4" />
+    <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
+    <path d="M30,0 v30 M0,15 h60" stroke="#c8102e" strokeWidth="6" />
+  </svg>
+);
 
 export function Guide() {
   const open = useStore((s) => s.guide);
@@ -60,8 +81,8 @@ export function Guide() {
 
   const steps: Step[] = [
     {
-      art: '🌐',
-      // Первый экран на обоих языках: выбрать язык может и тот, кто не читает текущий.
+      // Первый экран без текста: два флага понятны и тому, кто не читает текущий язык.
+      quiet: true,
       title: `${t('lang.pick')} · ${tOther('lang.pick')}`,
       body: (
         <>
@@ -69,12 +90,11 @@ export function Guide() {
             {LANGS.map((l) => (
               <button key={l} type="button" id={`guide-lang-${l}`} role="radio" aria-checked={lang === l} className={cls('guide-choice', lang === l && 'on')} onClick={() => chooseLang(l)}>
                 <CircleCheck size={18} className="guide-check" aria-hidden />
-                <span className="guide-choice-art" aria-hidden>{l === 'ru' ? 'Аа' : 'Aa'}</span>
+                <span className="guide-choice-art flag" aria-hidden>{l === 'ru' ? FLAG_RU : FLAG_GB}</span>
                 <strong>{t(l === 'ru' ? 'lang.ru' : 'lang.en')}</strong>
               </button>
             ))}
           </div>
-          <p className="guide-note">{t('lang.hint')}<br />{tOther('lang.hint')}</p>
         </>
       ),
     },
@@ -142,8 +162,8 @@ export function Guide() {
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
         <Dialog.Content className="dialog guide" aria-describedby={undefined}>
-          <div className="guide-art" aria-hidden>{current.art}</div>
-          <Dialog.Title>{current.title}</Dialog.Title>
+          {current.art && <div className="guide-art" aria-hidden>{current.art}</div>}
+          <Dialog.Title className={current.quiet ? 'sr-only' : undefined}>{current.title}</Dialog.Title>
           <div className="guide-body">{current.body}</div>
           <div className="guide-dots" aria-hidden>
             {steps.map((s, i) => (

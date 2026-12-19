@@ -719,3 +719,7 @@ span.plan-book-name { padding: 3px 7px; color: var(--ink-soft); font-style: ital
 /* «Что нового» после обновления */
 .news-list { margin: 4px 0 4px; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
 .news .guide-art { color: var(--brass-dark); }
+.guide-choices.lang { margin-top: 8px; }
+.guide-choices.lang .guide-choice-art.flag { display: block; width: 60px; height: 40px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12), 0 3px 8px var(--shadow); }
+.guide-choices.lang .guide-choice-art.flag svg { display: block; }
+.guide-body:has(.guide-choices.lang) { display: grid; align-content: center; }
